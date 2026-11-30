@@ -1,4 +1,4 @@
-const VERSION = "0.28.2"
+const VERSION = "0.29"
 
 const gameTitleElement = document.getElementById("game-title")
 gameTitleElement.textContent = `Arkivia v${VERSION}`
@@ -101,6 +101,7 @@ let arenaData = {}
 let debugEnabled = false
 let discardMode = false
 let totalSkillLevel = 0
+let currentShop = null
 
 const linkRegex = new RegExp(/\{([^|{}]+)\|([^|{}]+)\|?([^|{}]+)?\|?([^|{}(]+)?\(?([^(){}|]+)?\)?}/g)
 const textSplitter = new RegExp(/{[^}]{1,}}/g)
@@ -137,16 +138,7 @@ const enemyData = {
         "str": 1,
         "def": 2,
         "spd": 1,
-        "dex": 0.5,
-        "loot": [
-            {"item": "straw", "chances": {
-                1: 25,
-                2: 25,
-                3: 25,
-                4: 25,
-            }}
-        ],
-        "xp": 20
+        "dex": 0.5
     },
     "woodGolem": {
         "name": "Wood Golem",
@@ -155,7 +147,6 @@ const enemyData = {
         "def": 10,
         "spd": 5,
         "dex": 2,
-        "xp": 60
     },
     "stoneGolem": {
         "name": "Stone Golem",
@@ -164,7 +155,6 @@ const enemyData = {
         "def": 40,
         "spd": 20,
         "dex": 5,
-        "xp": 100
     },
     "coalGolem": {
         "name": "Coal Golem",
@@ -173,7 +163,6 @@ const enemyData = {
         "def": 100,
         "spd": 50,
         "dex": 30,
-        "xp": 150
     },
     "human": {
         "name": "Human"
@@ -299,7 +288,88 @@ const enemyData = {
     },
     "wildAnimal": {
         "name": "Wild Animal"
-    }
+    },
+    "squirrel": {
+        "name": "Squirrel",
+        "health": [150, 200],
+        "str": [20, 30],
+        "def": [30, 40],
+        "spd": [15, 20],
+        "dex": [10, 15],
+        "xp": [20, 25]
+    },
+    "wildRabbit": {
+        "name": "Wild Rabbit",
+        "health": [100, 180],
+        "str": [15, 20],
+        "def": [10, 15],
+        "spd": [70, 100],
+        "dex": [70, 100],
+        "xp": [10, 13]
+    },
+    "bigBat": {
+        "name": "Big Bat",
+        "health": [500, 800],
+        "str": [30, 50],
+        "def": [20, 30],
+        "spd": [30, 50],
+        "dex": [60, 80],
+        "xp": [25, 30]
+    },
+    "snowman": {
+        "name": "Snowman",
+        "health": [225, 250],
+        "str": [10, 20],
+        "def": [20, 30],
+        "spd": [10, 15],
+        "dex": [5, 10],
+        "xp": [16, 24],
+        "damageModifiers": {
+            "sword": 0.5,
+            "knife": 0.5
+        },
+        "attackExecute": function(dmg) {
+            if (dmg > 0) {
+                if (Math.random() <= 0.2) {
+                    changeEffect("frozen", time + 3, true)
+                    insertLog(colorGen(effectData['frozen']['color'], `You are frozen`))
+                }
+            }
+        }
+    },
+    "mountainFortressLeader": {
+        "name": "Mountain Fortress Leader",
+        "health": 1000,
+        "str": 10_000,
+        "def": 10_000,
+        "spd": 10_000,
+        "dex": 10_000,
+        "postHitExecute": function(dmg) {
+            if (combatStatus['enemyHealth'] < 300) {
+                checks['mountainFortressPerms'] = true
+                insertLog(colorGen("#aaaaaa", `${enemyData[combatStatus['enemy']]['name']} surrendered`), null, "combat")
+                endFight()
+                playTransition()
+                processText(`"You seem qualified, welcome to the Mountain Fortress. All our facilities are now accessible to you.\n\nWe don't have any expectations or requirements but just be respectful to others and try your best."\n\n{Next|forestMountainFortressYard}`)
+            }
+        }
+    },
+    "woodDummy": {
+        "name": "Wood Dummy",
+        "health": [300, 500],
+        "str": 0,
+        "def": [80, 150],
+        "spd": 0,
+        "dex": 0,
+        "loot": [
+            {"item": "wood", "chances": {
+                0: 90,
+                1: 10
+            }}
+        ],
+        "xp": [15, 20],
+        "skillXp": 1.5
+    },
 }
 const skillData = {
     "walking": {
@@ -397,6 +467,11 @@ const skillData = {
         "name": "Hunting",
         "desc": "Increases speed of hunting",
         "scaling": 1.3
+    },
+    "meditation": {
+        "name": "Meditation",
+        "desc": "Increases skill xp gain of all skills",
+        "scaling": 1.25
     }
 }
 const itemClasses = {
@@ -943,7 +1018,12 @@ const effectData = {
         "name": "Strength",
         "desc": "Effective strength is increased",
         "color": "#bb0000"
-    }
+    },
+    "frozen": {
+        "name": "Frozen",
+        "desc": "Unable to attack",
+        "color": "#9999dd"
+    },
 }
 const questData = {
     "dojoIntro1": {
@@ -1102,19 +1182,43 @@ const questData = {
     },
 }
 const shopData = {
-    "merchant": [
-        {"name": "exercisePill", "chance": 100, "quantity": [1, 3], "price": [5, 7]},
-        {"name": "knife", "chance": 50, "quantity": [1, 1], "price": [19, 25]},
-        {"name": "cauldron", "chance": 30, "quantity": [1, 1], "price": [60, 80]},
-        {"name": "apple", "chance": 70, "quantity": [2, 3], "price": [3, 5]},
-        {"name": "waterBottle", "chance": 100, "quantity": [4, 10], "price": [3, 5]},
-        {"name": "wood", "chance": 50, "quantity": [1, 2], "price": [6, 8]}
-    ],
-    "weaponShop": [
-        {"name": "woodenClub", "chance": 100, "quantity": [1, 1], "price": [10, 15]},
-        {"name": "largeWoodenClub", "chance": 50, "quantity": [1, 1], "price": [35, 50]},
-        {"name": "copperSword", "chance": 30, "quantity": [1, 1], "price": [35, 50]},
-    ]
+    "merchant": {
+        "sell": [
+            {"name": "exercisePill", "chance": 100, "quantity": [1, 3], "price": [5, 7]},
+            {"name": "knife", "chance": 50, "quantity": [1, 1], "price": [19, 25]},
+            {"name": "cauldron", "chance": 30, "quantity": [1, 1], "price": [60, 80]},
+            {"name": "apple", "chance": 70, "quantity": [2, 3], "price": [3, 5]},
+            {"name": "waterBottle", "chance": 100, "quantity": [4, 10], "price": [3, 5]},
+            {"name": "wood", "chance": 50, "quantity": [1, 2], "price": [6, 8]}
+        ],
+        "buy": {
+            "strawBasket": {"price": 5, "minSales": 10, "maxSales": 100, "recovery": 50},
+            "exercisePill": {"price": 2, "minSales": 10, "maxSales": 300, "recovery": 100},
+            "wood": {"price": 2, "minSales": 20, "maxSales": 100, "recovery": 50}
+        }
+    },
+    "weaponShop": {
+        "sell": [
+            {"name": "woodenClub", "chance": 100, "quantity": [1, 1], "price": [10, 15]},
+            {"name": "largeWoodenClub", "chance": 50, "quantity": [1, 1], "price": [35, 50]},
+            {"name": "copperSword", "chance": 30, "quantity": [1, 1], "price": [35, 50]},
+        ]
+    },
+    "mountainFortressShop": {
+        "sell": [
+            {"name": "exercisePill", "chance": 100, "quantity": [5, 10], "price": [4, 6]},
+        ],
+        "buy": {
+            "exercisePill": {"price": 2, "minSales": 10, "maxSales": 300, "recovery": 100},
+            "exercisePotion": {"price": 12, "minSales": 10, "maxSales": 100, "recovery": 30},
+        }
+    }
+}
+const mendPrices = {
+    "blacksmithTown": {
+        "knife": 15,
+        "copperSword": 30
+    }
 }
 const gyms = {
     "none": {
@@ -1140,6 +1244,12 @@ const gyms = {
         "def": 0.05,
         "spd": 0.05,
         "dex": 0.05
+    },
+    "mountainFortress": {
+        "str": 0.07,
+        "def": 0.07,
+        "spd": 0.07,
+        "dex": 0.07
     }
 }
 const titleData = {
@@ -1733,22 +1843,22 @@ function generateEnemy(enemyName, stats=null) {
 }
 
 function endFight() {
-    combatStatus['enemy'] = null
-    combatStatus['enemyHealth'] = 0
-    combatStatus['enemyMaxHealth'] = 0
-    combatStatus['enemyProperties'] = []
-    combatStatus['enemyStats'] = {
-        "str": 0,
-        "def": 0,
-        "spd": 0,
-        "dex": 0
-    }
-    combatStatus['onDeath'] = undefined
     for (const [effect, value] of Object.entries(combatStatus['enemyEffects'] || {})) {
         changeEnemyEffect(effect, null)
     }
-    combatStatus['enemyEffects'] = {}
-    combatStatus['tags'] = undefined
+    combatStatus = {
+        "enemy": null,
+        "enemyHealth": 0,
+        "enemyMaxHealth": 0,
+        "enemyStats": {
+            "str": 0,
+            "def": 0,
+            "spd": 0,
+            "dex": 0
+        },
+        "enemyProperties": [],
+        "enemyEffects": {}
+    }
 
     document.getElementById("enemy-name").textContent = ""
     updateBar("enemyHealth")
@@ -1831,7 +1941,7 @@ function calcArmorMitigation(damage, armor) {
     return Math.min(mitigation, 0.2 + Math.min(Math.log10(armor + 4) / 3, 1) * 0.55)
 }
 
-function changeSkill(skill, skillXp) {
+function changeSkill(skill, amount) {
     if (skillData[skill] === undefined) {
         insertLog(colorGen("#ff0000", `Attempted to change invalid skill "${skill}"`))
         return
@@ -1840,14 +1950,12 @@ function changeSkill(skill, skillXp) {
     const currentLevel = xpToLevel(skills[skill] || 0, false, scaling)
 
 
-    if (!Number.isInteger(skillXp)) {
+    if (!Number.isFinite(amount)) {
         insertLog(colorGen("#ff0000", `Attempted to change skill "${skill}" by invalid amount (${skillXp})`))
-        if (Number.isFinite(skillXp)) {
-            skillXp = Math.floor(skillXp)
-        } else {
-            return
-        }
+        return
     }
+
+    let skillXp = amount * (1 + getSkillLevel("meditation") * 0.05)
 
     if (skills[skill] === undefined) {
         skills[skill] = skillXp
@@ -1938,7 +2046,7 @@ function calcMovementSpeed() {
     if (inventoryWeight > 0) {
         inventoryMulti = Math.min(getMaxWeight() / inventoryWeight, 1)
     }
-    return (50 + getSkillLevel("walking") * 5) * inventoryMulti * calcEnergyDebuff(true)
+    return (50 + getSkillLevel("walking") * 5) * inventoryMulti * calcEnergyModifier(true, true)
 }
 
 function updateArrival(method="travel") {
@@ -2121,12 +2229,12 @@ function changeInventory(item, amount, itemId=null, newItemData=null, special={}
         itemLogStackData['amount'] += amount
         itemLogStackData['id'] = insertLog(`Obtained ${genItemLogText(item, itemLogStackData['amount'])}`, [itemData[item]['name'], itemData[item]['desc']], "inventoryObtain", itemLogStackData['id'])
         itemLogStackData['type'] = "obtain"
-    } else if (special['announceReduction'] === true) {
+    } else if (special['announceReduction']) {
         if (itemLogStackData['type'] !== "use") {
             itemLogStackData = {"id": null, "item": null, "amount": null, "type": null}
         }
         itemLogStackData['amount'] += amount
-        itemLogStackData['id'] = insertLog(`Used ${genItemLogText(item, itemLogStackData['amount'])}`, [itemData[item]['name'], itemData[item]['desc']], "inventoryUse", itemLogStackData['id'])
+        itemLogStackData['id'] = insertLog(`${special['announceReduction'] === true ? "Used" : special['announceReduction']} ${genItemLogText(item, itemLogStackData['amount'])}`, [itemData[item]['name'], itemData[item]['desc']], "inventoryUse", itemLogStackData['id'])
         itemLogStackData['type'] = "use"
     }
     itemLogStackData['item'] = item
@@ -2534,7 +2642,7 @@ function changeTime(amount) {
     }
 
     stats['gametime'] += amount
-    if (currentScene !== "sleep") {
+    if (!sceneProperties[currentScene] || !sceneProperties[currentScene].includes("sleep")) {
         noSleepTime += amount
         stats['timeAwake'] = (stats['timeAwake'] ?? 0) + amount
         checkAchievement("insomniac")
@@ -2555,7 +2663,7 @@ function changeTime(amount) {
         }
     }
 
-    if (currentScene !== "sleep") {
+    if (!sceneProperties[currentScene] || !sceneProperties[currentScene].includes("sleep")) {
         changeEnergy(-0.05 * amount)
         if (noSleepTime >= 1200) {
             changeEnergy(-(noSleepTime - 1200) * 0.0002 * amount)
@@ -2691,7 +2799,10 @@ function changeEnemyEffect(effect, duration=0, absolute=false) {
     // updateEffectTooltip(document.getElementById(`enemy-effect-${effect}`), effect, "enemy")
 }
 
-function calcEnergyDebuff(ignoreUnder=false) {
+function calcEnergyModifier(ignoreUnder=false, ignoreOver=false) {
+    if (energy > 100 && !ignoreOver) {
+        return 1 + (Math.pow(energy - 100, 0.8) / 100)
+    }
     if (energy >= 35) {
         return 1
     } else if (ignoreUnder === false) {
@@ -2797,6 +2908,11 @@ function calcEnemyStatDebuff(stat=null) {
     if (stat === "spd") {
         if (weather === "foggy") {multi *= 0.75}
     }
+
+    if (combatStatus['statModifiers'] && combatStatus['statModifiers'][stat]) {
+        multi *= combatStatus['statModifiers'][stat] + 1
+    }
+
     return multi
 }
 
@@ -3100,10 +3216,8 @@ function calcTrainingModifier(stat=null) {
     
     multi *= equipmentMulti
 
-    // Negative
-    if (energy < 35) {
-        multi *= energy / 70 + 0.5
-    }
+    // Both
+    multi *= calcEnergyModifier()
     return multi
 }
 
@@ -3122,8 +3236,8 @@ function getTrainingModifierInfo(stat=null) {
 
     if (hasEquipment("strangeTrainingCharm")) {data['positive'].push({"source": "Strange Training Charm", "change": 0.2, "multi": true})}
 
-    if (energy < 35) {
-        data['negative'].push({"source": "Energy", "change": energy / 70 + 0.5})
+    if (calcEnergyModifier() !== 1) {
+        (energy < 35 ? data['negative'] : data['positive']).push({"source": "Energy", "change": calcEnergyModifier() - (energy < 35 ? 0 : 1)})
     }
 
     return data
@@ -3226,10 +3340,42 @@ function changeBattlestat(stat, amount, absolute=false) {
     return amount * multi
 }
 
+function updateInventoryPriceText(mode, data={}) {
+    for (const element of document.getElementById("inventory-table").children) {
+        const [item, itemId] = element.id.replace("item-", "").split("_")
+        const itemPrice = element.querySelector(".item-price-inventory") || document.createElement("span")
+        itemPrice.className = "item-price-inventory"
+        if (mode === "shop") {
+            if (shopData[data['shopName']]['buy'][item]) {
+                itemPrice.textContent = `$${formatNumber(calcRevenue(data['shopName'], item, Math.min(inventory[item], moveMulti)))}`
+
+            }
+        } else if (mode === "mender") {
+            if (mendPrices[data['shopName']][item]) {
+                const currentItemData = inventoryNonStackable[itemId]
+                if (currentItemData['durability'] < currentItemData['maxDurability']) {
+                    itemPrice.textContent = `$${formatNumber(calcRepairCost(currentItemData, mendPrices[data['shopName']][item]))}`
+                }
+            }
+        }
+        element.appendChild(itemPrice)
+    }
+}
+
+function removeInventoryPrices() {
+    for (const element of document.getElementById("inventory-table").querySelectorAll(".item-price-inventory")) {
+        element.remove()
+    }
+}
+
 function generateShop(shopName) {
+    currentShop = shopName
+    if (shopData[shopName]['buy']) {
+        updateInventoryPriceText("shop", {"shopName": shopName})
+    }
     let shopItems = {}
-    if (!shopStorage[shopName] || shopStorage[shopName]['day'] < getDay(time)) {
-        for (const item of shopData[shopName]) {
+    if (!shopStorage[shopName] || getDay(shopStorage[shopName]['time']) < getDay(time)) {
+        for (const item of shopData[shopName]['sell']) {
             if (Math.random() < item['chance'] / 100) {
                 shopItems[item['name']] = {
                     "price": randomRange(item['price'][0], item['price'][1], 0),
@@ -3240,10 +3386,18 @@ function generateShop(shopName) {
     } else {
         shopItems = shopStorage[shopName]['items']
     }
-    shopStorage[shopName] = {
-        "day": getDay(time),
-        "items": shopItems
+    if (!shopStorage[shopName]) {
+        shopStorage[shopName] = {}
     }
+    const passedDays = (time - (shopStorage[shopName] ? shopStorage[shopName]['time'] : time)) / 1440
+    for (const [item, data] of Object.entries(shopStorage[shopName]['bought'] ?? {})) {
+        if (data['sold'] > 0) {
+            data['sold'] = Math.max(data['sold'] - passedDays * shopData[shopName]['buy'][item]['recovery'], 0)
+        }
+    }
+    shopStorage[shopName]['time'] = time
+    shopStorage[shopName]['items'] = shopItems
+
 
     const shopHolder = document.createElement("div")
     shopHolder.className = "shop-holder"
@@ -3476,7 +3630,7 @@ function changeMoney(amount) {
 }
 
 function getCraftingSpeed() {
-    return (1 + (0.05 * getSkillLevel("crafting"))) * calcEnergyDebuff()
+    return (1 + (0.05 * getSkillLevel("crafting"))) * calcEnergyModifier(false, true)
 }
 
 function getAlchemySpeed() {
@@ -3494,7 +3648,7 @@ function getMiningSpeed() {
             multi = itemData[equipment['tool'][0]]['equipment']['efficiency']
         }
     }
-    return (1 + (0.05 * getSkillLevel("mining"))) * multi * calcEnergyDebuff()
+    return (1 + (0.05 * getSkillLevel("mining"))) * multi * calcEnergyModifier(false, true)
 }
 
 function getChoppingSpeed() {
@@ -3504,11 +3658,11 @@ function getChoppingSpeed() {
             multi = itemData[equipment['tool'][0]]['equipment']['efficiency']
         }
     }
-    return (1 + (0.05 * getSkillLevel("felling"))) * multi * calcEnergyDebuff()
+    return (1 + (0.05 * getSkillLevel("felling"))) * multi * calcEnergyModifier(false, true)
 }
 
 function getHuntingSpeed() {
-    return 1 + (0.05 * getSkillLevel("hunting")) * calcEnergyDebuff()
+    return 1 + (0.05 * getSkillLevel("hunting")) * calcEnergyModifier(false, true)
 }
 
 function getEquipmentStats(type) {
@@ -3594,6 +3748,15 @@ const onDeathFunctions = new Map([
             sceneManager("forestLayer1")
         }
         changeQuestProgress("checks", "forestLayer1EnemiesRemaining")
+    }],
+    ["forestLayer2Death", function() {
+        checks['forestLayer2EnemiesRemaining'] = (checks['forestLayer2EnemiesRemaining'] ?? 150) - 1
+        processText(`You are clearing the enemies blocking the pathway in the forest.\n${checks['forestLayer2EnemiesRemaining'] || 150} enemies remain${processingGen()}\n\n{![stop.png]Stop|forestLayer2|0|endFight}`)
+        if (checks['forestLayer2EnemiesRemaining'] === 0) {
+            prependText = "You have finished clearing the enemies.\n\n"
+            playTransition()
+            sceneManager("forestLayer2")
+        }
     }],
     ["huntingEnemyDeath", function() {
         checks['huntersGuildMission']['complete'] = true
@@ -3690,6 +3853,16 @@ const sceneTicks = new Map([
             combatStatus['onDeath'] = "forestLayer1Death"
         }
     }],
+    ["forestLayer2Clear", function() {
+        if (combatStatus['enemy'] === null) {
+            const rng = Math.random()
+            if (rng < 0.3 && getTimeName() === "night") {generateEnemy("bigBat")}
+            else if (rng < 0.5) {generateEnemy("squirrel")}
+            else {generateEnemy("wildRabbit")}
+
+            combatStatus['onDeath'] = "forestLayer2Death"
+        }
+    }],
     ["huntersGuildHeal", function() {
         if (health < calcMaxHp(xpToLevel(xp)) / 3) {
             changeHealth(Math.round(Math.max(calcMaxHp(xpToLevel(xp)) / 30, 2)))
@@ -3749,6 +3922,38 @@ const sceneTicks = new Map([
                 combatStatus['onDeath'] = "huntingEnemyDeath"
             }
         }
+    }],
+    ["forestMountainMiddle", function() {
+        if (travelStatus['destination'] === null && (checks['spawnDelay'] === null || checks['spawnDelay'] <= time)) {
+            generateEnemy("snowman")
+        }
+    }],
+    ["forestMountainFortressMeditationRoom", function() {
+        changeSkill("meditation", 1)
+    }],
+    ["forestMountainFortressDormitorySleep", function() {
+        changeTitleXp("sleeper", 1)
+        changeSkill("sleeping", 1)
+        changeEnergy(2 + getSkillLevel("sleeping") * 0.2)
+        if (noSleepTime >= 1440) {
+            noSleepTime = noSleepTime * 0.98
+        }
+        noSleepTime = Math.max(noSleepTime - 40, 0)
+    }],
+    ["forestMountainFortressTrainingArea_str", function() {
+        trainingAreaHandler("str", "mountainFortress")
+    }],
+    ["forestMountainFortressTrainingArea_def", function() {
+        trainingAreaHandler("def", "mountainFortress")
+    }],
+    ["forestMountainFortressTrainingArea_spd", function() {
+        trainingAreaHandler("spd", "mountainFortress")
+    }],
+    ["forestMountainFortressTrainingArea_dex", function() {
+        trainingAreaHandler("dex", "mountainFortress")
+    }],
+    ["forestMountainFortressTrainingDummy", function() {
+        generateEnemy("woodDummy")
     }]
 ])
 
@@ -3794,6 +3999,8 @@ function processPlayerTurn() {
         enemyEffectiveStats[stat] = value * calcEnemyStatDebuff(stat)
     }
 
+    if (effects['frozen']) {return}
+
     let turnDmg = getBaseDamage(effectiveStats['str']) * (Math.random() * 0.4 + 0.8) * (getEquipmentStats("weapon") !== null ? getEquipmentStats("weapon")['damage'] : 1)
     let turnDmgMulti = 1
     turnDmgMulti += getSkillLevel("fighting") * 0.05
@@ -3818,6 +4025,7 @@ function processPlayerTurn() {
     const oldEnemyHealth = combatStatus['enemyHealth']
     if (turnHitChance / 100 > Math.random()) {
         insertLog(`You -> ${colorGen("#ff3333", turnActualDmg)}${classDamageModifier > 1 ? ` ${colorGen("#ff9900", "(Weak)")}` : classDamageModifier < 1 ? ` ${colorGen("#00ff99", "(Resist)")}` : ""}`, null, "combat")
+
         combatStatus['enemyHealth'] -= turnActualDmg
         if (equipment['weapon']) {
             const item = equipment['weapon'][0]
@@ -3835,18 +4043,22 @@ function processPlayerTurn() {
             }
 
             if (skillData[`${itemData[item]['subclass']}Mastery`]) {
-                changeSkill(`${itemData[item]['subclass']}Mastery`, 1)
+                changeSkill(`${itemData[item]['subclass']}Mastery`, enemyData[combatStatus['enemy']]['skillXp'] ?? 1)
             }
         } else {
-            changeSkill("unarmedMastery", 1)
+            changeSkill("unarmedMastery", enemyData[combatStatus['enemy']]['skillXp'] ?? 1)
         }
         if (turnActualDmg >= combatStatus['enemyMaxHealth'] * 3) {
             giveAchievement("overkill")
         }
+
+        if (enemyData[combatStatus['enemy']]['postHitExecute']) {
+            enemyData[combatStatus['enemy']]['postHitExecute'](turnActualDmg)
+        }
     } else {
         insertLog(colorGen("#aaaaaa", "You missed"), null, "combat")
     }
-    changeSkill("fighting", 1)
+    changeSkill("fighting", enemyData[combatStatus['enemy']]?.['skillXp'] ?? 1)
     if (combatStatus['enemy'] === "strawDummy") {
         changeTitleXp("disciple", 1)
     } else {
@@ -3854,7 +4066,7 @@ function processPlayerTurn() {
     }
     updateBar("enemyHealth", combatStatus['enemyHealth'] - oldEnemyHealth)
 
-    if (combatStatus['enemyHealth'] <= 0) {
+    if (combatStatus['enemyHealth'] <= 0 && combatStatus['enemy']) {
         if (oldEnemyHealth >= combatStatus['enemyMaxHealth']) {
             giveAchievement("flatline")
         }
@@ -3925,7 +4137,7 @@ function processEnemyTurn() {
 function tick() {
     stats['playtime'] += 1
     const oldTime = time
-    changeTime(currentScene !== "sleep" ? 1 : 10)
+    changeTime((!sceneProperties[currentScene] || !sceneProperties[currentScene].includes("sleep")) ? 1 : 10)
     updateBar("health")
 
     if (travelStatus['destination'] !== null) {
@@ -4045,16 +4257,18 @@ function tick() {
             if (playerFirst) {
                 processPlayerTurn()
 
-                if (combatStatus['enemyHealth'] <= 0) {
-                    killEnemy()
-                } else {
-                    processEnemyTurn()
+                if (combatStatus['enemy']) {
+                    if (combatStatus['enemyHealth'] <= 0) {
+                        killEnemy()
+                    } else {
+                        processEnemyTurn()
+                    }
                 }
             } else {
                 processEnemyTurn()
                 if (combatStatus['enemy']) {
                     processPlayerTurn()
-                    if (combatStatus['enemyHealth'] <= 0) {
+                    if (combatStatus['enemyHealth'] <= 0 && combatStatus['enemy']) {
                         killEnemy()
                     }
                 }
@@ -4318,6 +4532,8 @@ function changeEquipment(itemId) {
         equipment[itemClass] = [item, itemId]
         if (itemData[item]['name'].length * fontCharWidth > 140) {
             textElem.style.fontSize = `${Math.floor(16 * (144 / (itemData[item]['name'].length * fontCharWidth)))}px`
+        } else {
+            textElem.style.fontSize = ""
         }
         textElem.textContent = itemData[item]['name']
         textElem.style.color = "var(--color)"
@@ -4365,9 +4581,15 @@ let moveMulti = 1
 function setMulti(newMulti) {
     if (newMulti !== moveMulti) {
         moveMulti = newMulti
+        if (currentShop) {
+            updateInventoryPriceText("shop", {"shopName": currentShop})
+        }
         return true
     } else {
         moveMulti = 1
+        if (currentShop) {
+            updateInventoryPriceText("shop", {"shopName": currentShop})
+        }
         return false
     }
 }
@@ -4432,6 +4654,23 @@ function craftingClickHandler(item, itemId, source) {
     }
 }
 
+function calcSellPrice(basePrice, count, minSales, maxSales) {
+    return basePrice * Math.max(0, Math.min(1, 1 - (count - minSales) / (maxSales - minSales)))
+}
+
+function calcRevenue(currentShop, item, sellCount=1) {
+    const soldCount = shopStorage[currentShop]?.['bought']?.[item]?.['sold'] ?? 0
+    const {minSales, maxSales, price} = shopData[currentShop]['buy'][item]
+    const decreasingCount = Math.max(0, Math.min(soldCount + sellCount, maxSales) - Math.max(soldCount, minSales))
+    const revenue = decreasingCount > 0 ? decreasingCount * (calcSellPrice(price, Math.max(soldCount, minSales), minSales, maxSales) + calcSellPrice(price, Math.max(soldCount, minSales) + decreasingCount - 1, minSales, maxSales)) / 2 : 0
+    const fullPriceCount = Math.max(0, Math.min(soldCount + sellCount, minSales) - soldCount)
+    return fullPriceCount * price + revenue
+}
+
+function calcRepairCost(item, basePrice) {
+    return ((1 - item['durability'] / item['maxDurability']) * basePrice) + 1
+}
+
 document.getElementById("inventory-table").addEventListener("click", function(e) {
     if (storageAccess) {return}
     let [item, itemId] = e.target.closest("[id^=\"item-\"]").id.replace("item-", "").split("_")
@@ -4461,6 +4700,58 @@ document.getElementById("inventory-table").addEventListener("click", function(e)
     if (craftingSelection === true) {
         craftingClickHandler(item, itemId, "inventory")
         return
+    }
+
+    if (currentShop) {
+        if (shopData[currentShop]['buy']) {
+            if (shopData[currentShop]['buy'][item]) {
+                const sellCount = itemId !== undefined ? 1 : Math.min(inventory[item], moveMulti)
+                changeInventory(item, -sellCount, itemId, null, {"announceReduction": "Sold"})
+
+                
+                changeMoney(calcRevenue(currentShop, item, sellCount))
+
+                if (shopStorage[currentShop]) {
+                    if (!shopStorage[currentShop]['bought']) {
+                        shopStorage[currentShop]['bought'] = {}
+                    }
+
+                    if (!shopStorage[currentShop]['bought'][item]) {
+                        shopStorage[currentShop]['bought'][item] = {"sold": sellCount}
+                    } else {
+                        shopStorage[currentShop]['bought'][item]['sold'] += sellCount
+                    }
+                }
+
+                updateInventoryPriceText("shop", {"shopName": currentShop})
+                return
+            }
+        }
+    }
+
+    if (currentScene === "forestBlacksmithTownMender") { // I'll probably make this more dynamic later
+        if (mendPrices['blacksmithTown'][item]) {
+            const currentItemData = inventoryNonStackable[itemId]
+            if (currentItemData['durability'] < currentItemData['maxDurability']) {
+                const repairCost = calcRepairCost(currentItemData, mendPrices['blacksmithTown'][item])
+                if (money >= repairCost) {
+                    changeMoney(-repairCost)
+                    inventoryNonStackable[itemId]['durability'] = currentItemData['maxDurability']
+                    const itemElement = document.getElementById(`item-${item}_${itemId}`)
+                    if (itemElement) {
+                        if (itemElement.querySelector(".item-price-inventory")) {
+                            itemElement.querySelector(".item-price-inventory").remove()
+                        }
+                    }
+                    for (const [slot, data] of Object.entries(equipment)) {
+                        if (data && data[1] === itemId) {
+                            document.getElementById(`equipment-${slot}`).querySelector(".bar-fill").style.width = "100%"
+                        }
+                    }
+                }
+            }
+            return
+        }
     }
 
     if (item !== null) {
@@ -4660,7 +4951,7 @@ function generateActions() {
         }
     }
 
-    if (settings['routeRecordings'] && !settings['skipTravel']) {
+    if (settings['routeRecordings']) {
         for (let i = 0; i < settings['routeRecordings'].length; i++) {
             const route = settings['routeRecordings'][i]
             if (currentScene === route[0] || currentScene === route.at(-1) || i === routeData['routeIndex']) {
@@ -4727,8 +5018,8 @@ function generateActions() {
                 const splitLinks = [...sceneText.matchAll(linkRegex)]
                 for (const splitLink of splitLinks) {
                     if (splitLink[2] === routeData['route'][routeData['index'] + 1]) {
-                        processLinkClick(...splitLink.slice(1, 6))
                         routeData['index'] += 1
+                        processLinkClick(...splitLink.slice(1, 6))
                     }
                 }
             }
@@ -4742,6 +5033,7 @@ function generateActions() {
 }
 
 const sceneProperties = {
+    "sleep": ["sleep"],
     "housingArea": ["outdoors"],
     "townCenter": ["outdoors"],
     "noticeBoard": ["outdoors"],
@@ -4761,6 +5053,7 @@ const sceneProperties = {
     "park": ["outdoors"],
     "parkExplore": ["outdoors"],
     "townGatesNorth": ["outdoors"],
+    "townGatesNorthProveWrong": ["outdoors"],
     "townGatesNorthExterior": ["outdoors"],
     "grassPlains": ["outdoors"],
     "forestLayer1": ["outdoors"],
@@ -4768,7 +5061,14 @@ const sceneProperties = {
     "forestHunt": ["outdoors"],
     "forestLayer1Clear": ["outdoors"],
     "forestLayer2": ["outdoors"],
-    "forestMineEntrance": ["outdoors"]
+    "forestLayer2Clear": ["outdoors"],
+    "forestMineEntrance": ["outdoors"],
+    "forestLayer3": ["outdoors"],
+    "forestMountainBase": ["outdoors"],
+    "forestMountainMiddle": ["outdoors"],
+    "forestMountainTop": ["outdoors"],
+    "forestMountainFortressYard": ["outdoors"],
+    "forestMountainFortressDormitorySleep": ["sleep"]
 }
 
 const sceneRegions = {
@@ -4798,7 +5098,10 @@ const sceneRegions = {
     "huntersGuildHeal": "forest",
     "forestLayer2": "forest",
     "forestMine": "forest",
-    "forestGym": "forest"
+    "forestGym": "forest",
+    "forestLayer3": "forest",
+    "forestMountain": "forest",
+    "forestMountainTop": "forest"
 }
 
 class scenes {
@@ -5096,16 +5399,8 @@ class scenes {
     static merchant() {
         let r = `"Welcome! I'm the main supplier of various goods in this town. I can also buy any straw baskets that you may have. Feel free to look around."`
         if (quests['els3'] && !metQuests['els3']) {r += `\n\n{![chat.png]Request for supplies|merchantGuildQuestSupplies}`}
-        r +=  `\n\n{![dollar.png]Sell|merchantSell}\n\n{![leave.png]Leave|townCenter}`
+        r += `\n\n{![leave.png]Leave|townCenter}`
         return r
-    }
-
-    static merchantSell() {
-        if (inventory['strawBasket'] === undefined) {
-            return `"It appears that you don't have any straw baskets to sell. Come back when you get some, I pay $5 for each."\n\n{![leave.png]Return|merchant}`
-        } else {
-            return `"Would you like to sell all your straw baskets for a total of ${colorGen("#cccc55", `$${inventory['strawBasket'] * 5}`)}?"\n\n{![tick.png]Yes|merchant|0|merchantSell}\n\n{![leave.png]Return|merchant}`
-        }
     }
 
     static merchantGuildQuestSupplies() {
@@ -5227,18 +5522,18 @@ class scenes {
     }
 
     static grassPlains() {
-        return `You are standing in the grass plains. You notice some slimes jumping around.\n\n{![leave.png]Escape|grassPlains|0|grassPlainsEscape}\n\n{![forest.png]Forest|forestLayer1|1000|endFight}\n{![enter.png]Town Gates|townGatesNorthExterior|500|endFight}`
+        return `You are standing in the grass plains. You notice some slimes jumping around.\n\n{![leave.png]Escape|grassPlains|0|fightEscape}\n\n{![forest.png]Forest|forestLayer1|1000|endFight}\n{![enter.png]Town Gates|townGatesNorthExterior|500|endFight}`
     }
 
     static forestLayer1() {
         discoverRecipe("woodenAxe")
-        let r =  `You are standing near the entrance of the forest. The nearby trees provide some shade.`
+        let r = `You are standing near the entrance of the forest. The nearby trees provide some shade.`
         if (checks['forestLayer1EnemiesRemaining'] !== 0) {r += ` Some monsters are blocking the path to the deeper layers.`}
         r += `\n\n{![search.png]Explore|forestLayer1Explore}`
         if (checks['forestLayer1EnemiesRemaining'] !== 0) {r += `\n{![sword.png]Clear path|forestLayer1Clear}`}
         if (checks['huntersGuildMission'] && !checks['huntersGuildMission']['complete']) {r += `\n{![sword.png]Hunt|forestHunt}`}
         r += `\n\n{![sword_shield.png]Hunters' Guild|huntersGuild}\n\n`
-        if (checks['forestLayer1EnemiesRemaining'] === 0) {r += `{![arrow_right.png]Walk towards the center|forestLayer2|300(Forest Center)}\n`}
+        if (checks['forestLayer1EnemiesRemaining'] === 0) {r += `{![arrow_right.png]Walk towards the center|forestLayer2|500(Forest Center)}\n`}
         r += `{![park.png]Grass Plains|grassPlains|1000}`
         return r
     }
@@ -5257,6 +5552,7 @@ class scenes {
         } else {
             let r = `You are in the Hunters' guild. A group of hunters gather around the fireplace.\n\n{![fire.png]Fireplace|huntersGuildFireplace}`
             if (completedQuests.includes("els5")) {r += `\n{![poster.png]Hunting Missions|huntersGuildMissions}`} 
+            if (health < calcMaxHp() / 3) {r += `\n{![hospital.png]Infirmary|huntersGuildHeal}`}
             r += `\n\n{![leave.png]Leave|forestLayer1}`
             return r
         }
@@ -5406,7 +5702,16 @@ class scenes {
     }
 
     static forestLayer2() {
-        return `You can see the entrance of the forest in the distance.\n\n{![alley.png]Mine|forestMineEntrance}\n{![dumbbells.png]Forest Gym|forestGym}\n\n{![arrow_left.png]Walk towards the exit|forestLayer1|300(Forest Entrance)}`
+        let r = `You can see the entrance of the forest in the distance.`
+        if (checks['forestLayer2EnemiesRemaining'] !== 0) {r += ` Some monsters are blocking the path ahead.\n\n{![sword.png]Clear path|forestLayer2Clear}`}
+        r += `\n\n{![alley.png]Mine|forestMineEntrance}\n{![dumbbells.png]Forest Gym|forestGym}\n\n`
+        if (checks['forestLayer2EnemiesRemaining'] === 0) {r += `{![arrow_right.png]Walk towards the center|forestLayer3|500(Forest Center)}\n`}
+        r += `{![arrow_left.png]Walk towards the exit|forestLayer1|500(Forest Entrance)}`
+        return r
+    }
+
+    static forestLayer2Clear() {
+        return `You are clearing the enemies blocking the pathway in the forest.\n${checks['forestLayer2EnemiesRemaining'] || 150} enemies remain${processingGen()}\n\n{![stop.png]Stop|forestLayer2|0|endFight}`
     }
 
     static forestMineEntrance() {
@@ -5481,6 +5786,123 @@ class scenes {
 
     static forestGymAdvanced_dex() {
         return `You are practicing jumping over rods in the forest gym${processingGen()}\n\n{![stop.png]Stop|forestGym}`
+    }
+
+    static forestLayer3() {
+        return `You are standing in the center of the forest. You can see a mountain in the distance and can hear waves splashing ahead.\n\n{![mountain.png]Mountain|forestMountainBase}\n{![anvil.png]Blacksmith Town|forestBlacksmithTownGate}\n\n{![arrow_left.png]Walk towards the exit|forestLayer2|500(Forest Entrance)}`
+    }
+
+    static forestMountainBase() {
+        return `You are at the base of the mountain. It's relatively short for a mountain. You notice a fortress built at the top.\n\n{![arrow_up.png]Go up|forestMountainMiddle|500(Peak)}\n{![forest.png]Forest|forestLayer3}`
+    }
+
+    static forestMountainMiddle() {
+        return `You are halfway to the top. There are some snowmen walking around.\n\n{![leave.png]Escape|forestMountainMiddle|0|fightEscape}\n\n{![arrow_up.png]Go up|forestMountainTop|500(Peak)|endFight}\n{![arrow_down.png]Go down|forestMountainBase|500(Base)|endFight}`
+    }
+
+    static forestMountainTop() {
+        return `You are at the peak of the mountain. There's a fortress in front of you.\n\n{![fortress.png]Fortress|forestMountainFortressYard}\n\n{![arrow_down.png]Go down|forestMountainMiddle|500(Base)}`
+    }
+
+    static forestMountainFortressYard() {
+        if (!checks['forestMountainFortressIntro']) {
+            checks['forestMountainFortressIntro'] = true
+            return `As you walk in to the fortress, a guard says. "This is the Mountain Fortress, access to our training techniques and equipment are only provided to the worthy."\n\n{Next|forestMountainFortressYard}`
+        } else {
+            const flavorTexts = [
+                "Small groups of people are exercising.",
+                "A large group of people are running around a path.",
+                "People are practicing sparring."
+            ]
+            let r = `You are in the fortress. ${flavorTexts[Math.floor(Math.random() * flavorTexts.length)]}\n\n{![chat.png]Leader|forestMountainFortressLead}`
+            if (checks['mountainFortressPerms']) {
+                r += `\n\n{![enter.png]Indoors|forestMountainFortressIndoors}\n{![dumbbells.png]Training Area|forestMountainFortressTrainingArea}\n{![training_dummy.png]Training Dummies|forestMountainFortressTrainingDummy}`
+            }
+            r += `\n\n{![leave.png]Leave|forestMountainTop}`
+            return r
+        }
+    }
+
+    static forestMountainFortressLead() {
+        if (!checks['mountainFortressPerms']) {
+            return `"Greetings traveller, I'm the leader of this fortress. Our people train here daily to become the best of the best.\n\nYou might be thinking, 'Is this really a fortress if I could just walk in here'. The security here is from our people and not the structure itself. If we wanted you dead you would have been long gone before you even managed to meet me.\n\nDon't feel alarmed though, we see that you come in peace and have put in the effort to get here by climbing this mountain.\n\nIf you wish to join us, you are going to participate in a fight with me to prove your worth. I will go easy on you."\n\n{![tick.png]Accept|forestMountainFortressLeadFightIntro}\n{![leave.png]Leave|forestMountainFortressYard}`
+        } else {
+            return `"What do you need?"\n\n{![leave.png]Leave|forestMountainFortressYard}`
+        }
+    }
+
+    static forestMountainFortressLeadFightIntro() {
+        return `"Let's do this, prepare yourself!"\n\n{![sword.png]Fight|forestMountainFortressLeadFight}`
+    }
+
+    static forestMountainFortressLeadFight() {
+        generateEnemy("mountainFortressLeader")
+        combatStatus['statModifiers'] = {
+            "str": -0.99,
+            "def": -0.99,
+            "spd": -0.99,
+            "dex": -0.99
+        }
+        updateEnemyBattlestats()
+        return `You are fighting the leader of the fortress.\n\n{![shield.png]Surrender|forestMountainFortressYard|0|forestMountainFortressLeadFightSurrender}`
+    }
+
+    static forestMountainFortressTrainingArea() {
+        return `Large amounts of people are practicing outdoors.\n\n${genTrainingAreaText("forestMountainFortressTrainingArea")}\n\n{![leave.png]Leave|forestMountainFortressYard}`
+    }
+
+    static forestMountainFortressTrainingArea_str() {
+        return `You are lifting rocks and bricks${processingGen()}\n\n{![stop.png]Stop|forestMountainFortressTrainingArea}`
+    }
+
+    static forestMountainFortressTrainingArea_def() {
+        return `You are placing rocks on top of your body${processingGen()}\n\n{![stop.png]Stop|forestMountainFortressTrainingArea}`
+    }
+
+    static forestMountainFortressTrainingArea_spd() {
+        return `You are running around the fortress${processingGen()}\n\n{![stop.png]Stop|forestMountainFortressTrainingArea}`
+    }
+
+    static forestMountainFortressTrainingArea_dex() {
+        return `You are balancing on the walls of the fortress${processingGen()}\n\n{![stop.png]Stop|forestMountainFortressTrainingArea}`
+    }
+
+    static forestMountainFortressTrainingDummy() {
+        generateEnemy("woodDummy")
+        return `You are practicing fighting against training dummies${processingGen()}\n\n{![stop.png]Stop|forestMountainFortressYard|0|endFight}`
+    }
+
+    static forestMountainFortressIndoors() {
+        return `You are in the interior of the Mountain Fortress. A few members are walking around.\n\n{![dollar.png]Stall|forestMountainFortressStall}\n{![meditation.png]Meditation Room|forestMountainFortressMeditationRoom}\n{![bed.png]Dormitory|forestMountainFortressDormitory}\n\n{![leave.png]Leave|forestMountainFortressYard}`
+    }
+
+    static forestMountainFortressStall() {
+        return `"Welcome. I buy and sell various types of training utilities."\n\n{![leave.png]Leave|forestMountainFortressIndoors}`
+    }
+
+    static forestMountainFortressMeditationRoom() {
+        return `You are meditating${processingGen()}\n\n{![stop.png]Stop|forestMountainFortressIndoors}`
+    }
+
+    static forestMountainFortressDormitory() {
+        return `You are in the fortress's dormitory. There are hundreds of beds in this room, you found your bed after walking around for a bit.\n\n{![bed.png]Sleep|forestMountainFortressDormitorySleep}\n\n{![leave.png]Leave|forestMountainFortressIndoors}`
+    }
+
+    static forestMountainFortressDormitorySleep() {
+        stats['timeAwake'] = 0
+        return `You are currently sleeping. Time passes faster${processingGen()}\n\n{![leave.png]Get up|forestMountainFortressDormitory}`
+    }
+
+    static forestBlacksmithTownGate() {
+        return `You are standing in front of a gate. A guard states: "Entering this town requires a small fee of ${colorGen("#cccc55", "$10")}."\n\n{![dollar.png]Pay|noChange|0|blacksmithTownFee}\n{![leave.png]Leave|forestLayer3}`
+    }
+
+    static forestBlacksmithTownCenter() {
+        return `You are standing in the center of the Blacksmith Town. It's relatively small for a town. There's only one building available and multiple signs that state "Under construction".\n\n{![anvil.png]Mender|forestBlacksmithTownMender}\n\n{![leave.png]Leave|forestBlacksmithTownGate}`
+    }
+
+    static forestBlacksmithTownMender() {
+        return `"Greetings, I can mend some of your tools for a small fee to restore them to their full durability. Choose a tool from your inventory and I'll get right to work."\n\n{![leave.png]Leave|forestBlacksmithTownCenter|0|removeInventoryPrices}`
     }
 }
 
@@ -5564,7 +5986,7 @@ class sceneFunctions {
         delete checks['nextLevelExercisePills']
     }
 
-    static grassPlainsEscape() {
+    static fightEscape() {
         endFight()
         checks['spawnDelay'] = time + 5
     }
@@ -5649,6 +6071,27 @@ class sceneFunctions {
         let arrival = Math.ceil(time + Number(travelStatus['completed']) / calcMovementSpeed())
         processText(`You are walking back. You'll arrive at ${colorGen("#ccccff", formatTime(arrival, true), "text-arrival")}${processingGen()}`)
     }
+
+    static forestMountainFortressLeadFightSurrender() {
+        prependText = `"Unfortunate but you can always try again later."\n\n`
+        endFight()
+    }
+
+    static blacksmithTownFee() {
+        if (money >= 10) {
+            changeMoney(-10)
+            playTransition()
+            sceneManager("forestBlacksmithTownCenter")
+        } else {
+            prependText = "You do not have enough money.\n\n"
+            playTransition()
+            sceneManager("forestBlacksmithTownGate")
+        }
+    }
+
+    static removeInventoryPrices() {
+        removeInventoryPrices()
+    }
 }
 
 class sceneEndFunctions {
@@ -5667,6 +6110,14 @@ class sceneEndFunctions {
     static storage() {
         generateStorageMenu()
         toggleStorageAccess(true)
+    }
+
+    static forestMountainFortressStall() {
+        generateShop("mountainFortressShop")
+    }
+
+    static forestBlacksmithTownMender() {
+        updateInventoryPriceText("mender", {"shopName": "blacksmithTown"})
     }
 }
 
@@ -5798,6 +6249,9 @@ function processText(text) {
 
             button.className = "main-link"
             button.id = "button" + num
+            if (splitLinks[num][2] && splitLinks[num][2] !== "noChange" && scenes[splitLinks[num][2]] === undefined) {
+                button.classList.add("invalid")
+            }
             button.addEventListener("click", function() {
                 processLinkClick(...splitLinks[num].slice(1, 6))
                 endRoute()
@@ -5842,6 +6296,10 @@ function sceneManager(selected) {
     processText((prependText || "") + selectedScene)
     prependText = ""
     currentPrependText = ""
+    if (currentShop) {
+        removeInventoryPrices()
+    }
+    currentShop = null
     if (sceneEndFunctions[selected]) {sceneEndFunctions[selected]()}
     
     trainingSession = {
@@ -6132,7 +6590,7 @@ const settingsCategories = {
     "routes": {
         "name": "Routes",
         "execute": function(settingsOptionsElement) {
-            settingsOptionsElement.textContent = "You can define routes here. Upon creating a route, you have the option to go through the route to the other side in game. Routes only work on links that take time to walk with a few exceptions. Routes do not work when the skip travel cheat is enabled.\n"
+            settingsOptionsElement.textContent = "You can define routes here. Upon creating a route, you have the option to go through the route to the other side in game. Routes only work on links that take time to walk with a few exceptions.\n"
             const createRoute = document.createElement("button")
             createRoute.textContent = "Create"
             createRoute.addEventListener("click", function() {
@@ -6913,6 +7371,8 @@ function loadSave(dict) {
                     }
                 }
             }
+        } else if (versionCompare(dict['version'], "0.29")) {
+            shopStorage = {}
         }
         
         // Stats
@@ -7018,7 +7478,7 @@ function loadSave(dict) {
         team = dict['team'] ?? team
         arenaData = dict['arenaData'] ?? arenaData
 
-        if (combatStatus['enemy'] !== null) {
+        if (combatStatus['enemy'] !== null && enemyData[combatStatus['enemy']]) {
             let total = 0
             for (const stat of statTypes) {
                 total += combatStatus['enemyStats'][stat]
@@ -7039,6 +7499,8 @@ function loadSave(dict) {
                     changeEnemyEffect(effect, data['end'] || 0, true)
                 }
             }
+        } else {
+            endFight()
         }
 
         // Scenes
@@ -7067,7 +7529,7 @@ function loadSave(dict) {
         }
 
         // Crafting
-        knownRecipes = dict['knownRecipes'] ?? knownRecipes
+        knownRecipes = Array.from(new Set([...knownRecipes, ...(dict['knownRecipes'] ?? [])]))
         craftStatus = dict['craftStatus'] ?? craftStatus
         craftingSelection = dict['craftingSelection'] ?? craftingSelection
 

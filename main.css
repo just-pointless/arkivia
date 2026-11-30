@@ -101,6 +101,10 @@ body {
     color: var(--link-hover);
 }
 
+.main-link.invalid {
+    color: #e05151;
+}
+
 .main-processing::after {
     color: #cccccc;
     content: ".";
@@ -233,7 +237,7 @@ img {
 #inventory-discard {
     display: inline;
     position: absolute;
-    left: 50px;
+    left: 54px;
     bottom: 0;
     color: #bb0000;
     font-size: 16px;
@@ -327,6 +331,11 @@ img {
 .item-price {
     color: var(--money);
     margin-left: 20px;
+}
+
+.item-price-inventory {
+    color: var(--money);
+    margin-left: 5px;
 }
 
 .item-complexity {
@@ -431,7 +440,7 @@ img {
     padding-bottom: 100px;
 }
 
-#inventory-table {
+#inventory-table, #storage-table-alt {
     max-height: calc(100% - 180px);
     overflow-y: auto;
     scrollbar-color: #555555 #333333;
