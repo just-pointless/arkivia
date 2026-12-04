@@ -1,0 +1,96 @@
+:root {
+    --hover-background: linear-gradient(90deg, #19816c, #012927);
+    --center-bottom-background: #111133
+}
+
+#main {
+    background: 0;
+}
+
+#main-transition {
+    background: linear-gradient(90deg, #000533, #002233)
+}
+
+#center-top {
+    border-bottom: 3px dotted #2357ec;
+    background: linear-gradient(270deg, #24253e, #0b2050);
+    z-index: 10;
+}
+
+#center {
+    background: linear-gradient(90deg, #000533, #002233)
+}
+
+#sidebar {
+    background: linear-gradient(90deg, #000533, #00416b);
+}
+
+#player-info, #attack-info {
+    background-color: #002840;
+}
+
+#log {
+    background: linear-gradient(180deg, #3c325a, #181031)
+}
+
+#player-info-divider, #attack-info-divider {
+    background-color: #004466;
+}
+
+.item-parent, .skillbar-parent {
+    border-top: 1px #4444cc solid;
+    border-bottom: 1px #4444cc solid;
+}
+
+.item-parent:hover {
+    background: var(--hover-background);
+}
+
+#inventory-table, #skill-table {
+    border: 1px solid #4444cc;
+    border-left: unset;
+    border-right: unset;
+}
+
+.quest-parent, .achievement-parent {
+    border: 2px solid #4444cc;
+}
+
+#healthbar-fill, #enemy-healthbar-fill {
+    background: linear-gradient(90deg, #feef9d, #2ddfce);
+}
+
+#xp-bar-fill {
+    background: linear-gradient(90deg, #4477bb, #44cccc);
+}
+
+#energy-bar-fill {
+    background: linear-gradient(90deg, #ff44aa, #ffbb55);
+}
+
+.bar-text {
+    text-shadow: black 1px 1px 0px,black 1px 0px 0px;
+}
+
+#healthbar-fill-damage, #enemy-healthbar-fill-damage {
+    background: linear-gradient(90deg, #ff6666, #ff88cc);
+}
+
+#time {
+    color: #bcfefe;
+    text-shadow: -1px 0px 5px #328aa4;
+}
+
+#tooltip {
+    border-radius: 0px;
+    border: 5px solid #dddddd;
+}
+
+.menu-button {
+    background-color: #111111;
+    border: 1px solid #dd77dd
+}
+
+.menu-button:hover {
+    background: linear-gradient(90deg, #115533, #003333);
+}

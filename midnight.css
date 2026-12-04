@@ -1,0 +1,38 @@
+:root {
+    --background: #222222;
+    --foreground-background: #000000;
+    --foreground-background-dark: #000000;
+    --sidebar-background: var(--foreground-background);
+    --player-info-background: var(--foreground-background);
+    --log-background: var(--foreground-background);
+    --center-background: #000000;
+    --background-background: #000000;
+    --divider-color: #111111;
+    --center-top-background: #111111;
+    --border-color: #333333;
+    --equipment-background: #000000;
+    --equipment-border: #333333;
+    --equipment-durability-background: #ffffff;
+    --skillbar-background: #ffffff;
+    --link: #ffffff;
+    --link-hover: #cccccc;
+    --bottombar-background: #333333;
+    --menu-button-background: #222222;
+}
+
+.equipment-item-text, .skillbar-text {
+    color: #ffffff;
+    mix-blend-mode: difference;
+}
+
+.main-text {
+    color: #dddddd;
+}
+
+#bottombar, #game-title, .bottombar-button {
+    color: #cccccc
+}
+
+.menu-button {
+    border-color: #555555;
+}

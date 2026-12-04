@@ -1,4 +1,4 @@
-const VERSION = "0.29"
+const VERSION = "0.30"
 
 const gameTitleElement = document.getElementById("game-title")
 gameTitleElement.textContent = `Arkivia v${VERSION}`
@@ -71,6 +71,15 @@ let craftStatus = {
     "using": [],
     "selected": null,
     "skillXp": 0,
+}
+let smeltStatus = {
+    "recipe": null,
+    "goal": 0,
+    "completed": 0,
+    "quantity": 1,
+    "contents": {},
+    "fuel": 0,
+    "timestamp": 0
 }
 let team = "none"
 let equipment = {
@@ -369,7 +378,7 @@ const enemyData = {
         ],
         "xp": [15, 20],
         "skillXp": 1.5
-    },
+    }
 }
 const skillData = {
     "walking": {
@@ -636,12 +645,20 @@ const itemData = {
         "desc": "A basic sword made out of copper, slightly blunt but cuts well",
         "class": "gear",
         "subclass": "sword",
-        "weight": 1000,
+        "weight": 2000,
         "durability": [1300, 1500],
         "stackable": false,
         "equipment": {
             "class": "weapon",
             "damage": [1.7, 2]
+        },
+        "crafting": {
+            "complexity": 250,
+            "level": 10,
+            "materials": {
+                "copper": 10,
+                "stone": 5,
+            }
         }
     },
     "cauldron": {
@@ -843,18 +860,8 @@ const itemData = {
         "equipment": {
             "class": "tool",
             "efficiency": 1,
-            "equipExecute": function() {
-                if (currentScene === "forestMine") {
-                    const actionText = document.getElementById("action-text")
-                    actionText.innerHTML = `You are mining for stone and other materials with your pickaxe${processingGen()}`
-                }
-            },
-            "unequipExecute": function() {
-                if (currentScene === "forestMine") {
-                    const actionText = document.getElementById("action-text")
-                    actionText.textContent = "You will need a pickaxe equipped to mine."
-                }
-            }
+            "equipExecute": generateActions,
+            "unequipExecute": generateActions
         },
         "crafting": {
             "complexity": 60,
@@ -922,18 +929,8 @@ const itemData = {
         "equipment": {
             "class": "tool",
             "efficiency": 1.2,
-            "equipExecute": function() {
-                if (currentScene === "forestMine") {
-                    const actionText = document.getElementById("action-text")
-                    actionText.innerHTML = `You are mining for stone and other materials with your pickaxe${processingGen()}`
-                }
-            },
-            "unequipExecute": function() {
-                if (currentScene === "forestMine") {
-                    const actionText = document.getElementById("action-text")
-                    actionText.textContent = "You will need a pickaxe equipped to mine."
-                }
-            }
+            "equipExecute": generateActions,
+            "unequipExecute": generateActions
         },
         "crafting": {
             "complexity": 120,
@@ -970,6 +967,394 @@ const itemData = {
         "weight": 100,
         "execute": function() {
             changeEnergy(10)
+        }
+    },
+    "coal": {
+        "name": "Coal",
+        "desc": "Can be used as fuel for a furnace",
+        "class": "misc",
+        "weight": 150
+    },
+    "tinOre": {
+        "name": "Tin Ore",
+        "desc": "Unprocessed metal used for crafting gear",
+        "class": "misc",
+        "weight": 700,
+        "obtainExecute": function() {
+            discoverRecipe("tin")
+        }
+    },
+    "tin": {
+        "name": "Tin",
+        "desc": "Metal used for crafting gear",
+        "class": "misc",
+        "weight": 600,
+        "obtainExecute": function() {
+            discoverRecipe("tinAxe")
+            discoverRecipe("tinPickaxe")
+            discoverRecipe("tinHelmet")
+            discoverRecipe("tinChestplate")
+            discoverRecipe("tinBracers")
+            discoverRecipe("tinLeggings")
+        },
+        "crafting": {
+            "type": "smelting",
+            "complexity": 30,
+            "materials": {
+                "tinOre": 1
+            }
+        }
+    },
+    "tinPickaxe": {
+        "name": "Tin Pickaxe",
+        "desc": "A pickaxe used for mining",
+        "class": "gear",
+        "subclass": "pickaxe",
+        "weight": 2000,
+        "durability": [800, 1000],
+        "stackable": false,
+        "equipment": {
+            "class": "tool",
+            "efficiency": 1.4,
+            "equipExecute": generateActions,
+            "unequipExecute": generateActions
+        },
+        "crafting": {
+            "complexity": 200,
+            "level": 5,
+            "materials": {
+                "tin": 10,
+                "wood": 4
+            }
+        }
+    },
+    "tinAxe": {
+        "name": "Tin Axe",
+        "desc": "Allows you to cut wood",
+        "class": "gear",
+        "subclass": "axe",
+        "weight": 2000,
+        "durability": [800, 1000],
+        "stackable": false,
+        "equipment": {
+            "class": "tool",
+            "efficiency": 1.4,
+            "equipExecute": generateActions,
+            "unequipExecute": generateActions
+        },
+        "crafting": {
+            "complexity": 200,
+            "level": 5,
+            "materials": {
+                "tin": 10,
+                "wood": 4
+            },
+        }
+    },
+    "tinHelmet": {
+        "name": "Tin Helmet",
+        "desc": "A basic helmet made out of tin",
+        "class": "gear",
+        "weight": 1000,
+        "durability": [300, 500],
+        "stackable": false,
+        "equipment": {
+            "class": "head",
+            "armor": [5, 7]
+        },
+        "crafting": {
+            "complexity": 150,
+            "level": 5,
+            "materials": {
+                "tin": 5
+            }
+        }
+    },
+    "tinChestplate": {
+        "name": "Tin Chestplate",
+        "desc": "A basic chestplate made out of tin",
+        "class": "gear",
+        "weight": 2000,
+        "durability": [600, 1000],
+        "stackable": false,
+        "equipment": {
+            "class": "chest",
+            "armor": [5, 7]
+        },
+        "crafting": {
+            "complexity": 150,
+            "level": 5,
+            "materials": {
+                "tin": 10
+            }
+        }
+    },
+    "tinBracers": {
+        "name": "Tin Bracers",
+        "desc": "Basic bracers made out of tin",
+        "class": "gear",
+        "weight": 1000,
+        "durability": [300, 500],
+        "stackable": false,
+        "equipment": {
+            "class": "arms",
+            "armor": [5, 7]
+        },
+        "crafting": {
+            "complexity": 150,
+            "level": 5,
+            "materials": {
+                "tin": 5
+            }
+        }
+    },
+    "tinLeggings": {
+        "name": "Tin Leggings",
+        "desc": "Basic leggings made out of tin",
+        "class": "gear",
+        "weight": 1000,
+        "durability": [300, 500],
+        "stackable": false,
+        "equipment": {
+            "class": "legs",
+            "armor": [5, 7]
+        },
+        "crafting": {
+            "complexity": 150,
+            "level": 5,
+            "materials": {
+                "tin": 5
+            }
+        }
+    },
+    "flint": {
+        "name": "Flint",
+        "desc": "Hard, sharp but weak rock, useful for crafting weapons",
+        "class": "misc",
+        "weight": 300,
+        "obtainExecute": function() {
+            discoverRecipe("flintKnife")
+        }
+    },
+    "flintKnife": {
+        "name": "Flint Knife",
+        "desc": "A basic knife made out of flint",
+        "class": "gear",
+        "subclass": "knife",
+        "weight": 800,
+        "durability": [400, 600],
+        "stackable": false,
+        "equipment": {
+            "class": "weapon",
+            "damage": [2.3, 2.6]
+        },
+        "crafting": {
+            "complexity": 200,
+            "level": 7,
+            "materials": {
+                "flint": 5
+            }
+        }
+    },
+    "copperOre": {
+        "name": "Copper Ore",
+        "desc": "Unprocessed conductive metal",
+        "class": "misc",
+        "weight": 900,
+        "obtainExecute": function() {
+            discoverRecipe("copper")
+        }
+    },
+    "copper": {
+        "name": "Copper",
+        "desc": "Conductive metal",
+        "class": "misc",
+        "weight": 700,
+        "obtainExecute": function() {
+            discoverRecipe("copperAxe")
+            discoverRecipe("copperPickaxe")
+            discoverRecipe("copperHelmet")
+            discoverRecipe("copperChestplate")
+            discoverRecipe("copperBracers")
+            discoverRecipe("copperLeggings")
+            discoverRecipe("copperSword")
+        },
+        "crafting": {
+            "type": "smelting",
+            "complexity": 60,
+            "materials": {
+                "copperOre": 1
+            }
+        }
+    },
+    "copperPickaxe": {
+        "name": "Copper Pickaxe",
+        "desc": "A pickaxe used for mining",
+        "class": "gear",
+        "subclass": "pickaxe",
+        "weight": 2500,
+        "durability": [1500, 2000],
+        "stackable": false,
+        "equipment": {
+            "class": "tool",
+            "efficiency": 1.5,
+            "equipExecute": generateActions,
+            "unequipExecute": generateActions
+        },
+        "crafting": {
+            "complexity": 250,
+            "level": 10,
+            "materials": {
+                "copper": 10,
+                "stone": 5,
+                "wood": 4
+            }
+        }
+    },
+    "copperAxe": {
+        "name": "Copper Axe",
+        "desc": "Allows you to cut wood",
+        "class": "gear",
+        "subclass": "axe",
+        "weight": 2500,
+        "durability": [1500, 2000],
+        "stackable": false,
+        "equipment": {
+            "class": "tool",
+            "efficiency": 1.5,
+            "equipExecute": generateActions,
+            "unequipExecute": generateActions
+        },
+        "crafting": {
+            "complexity": 250,
+            "level": 10,
+            "materials": {
+                "copper": 10,
+                "stone": 5,
+                "wood": 4
+            }
+        }
+    },
+    "copperHelmet": {
+        "name": "Copper Helmet",
+        "desc": "A helmet made out of copper",
+        "class": "gear",
+        "weight": 1500,
+        "durability": [600, 900],
+        "stackable": false,
+        "equipment": {
+            "class": "head",
+            "armor": [10, 15]
+        },
+        "crafting": {
+            "complexity": 200,
+            "level": 10,
+            "materials": {
+                "copper": 5,
+                "stone": 3
+            }
+        }
+    },
+    "copperChestplate": {
+        "name": "Copper Chestplate",
+        "desc": "A chestplate made out of copper",
+        "class": "gear",
+        "weight": 3000,
+        "durability": [1000, 1600],
+        "stackable": false,
+        "equipment": {
+            "class": "chest",
+            "armor": [10, 15]
+        },
+        "crafting": {
+            "complexity": 200,
+            "level": 10,
+            "materials": {
+                "copper": 10,
+                "stone": 5
+            }
+        }
+    },
+    "copperBracers": {
+        "name": "Copper Bracers",
+        "desc": "Bracers made out of copper",
+        "class": "gear",
+        "weight": 1500,
+        "durability": [600, 900],
+        "stackable": false,
+        "equipment": {
+            "class": "arms",
+            "armor": [10, 15]
+        },
+        "crafting": {
+            "complexity": 200,
+            "level": 10,
+            "materials": {
+                "copper": 5,
+                "stone": 3
+            }
+        }
+    },
+    "copperLeggings": {
+        "name": "Copper Leggings",
+        "desc": "Leggings made out of copper",
+        "class": "gear",
+        "weight": 1500,
+        "durability": [600, 900],
+        "stackable": false,
+        "equipment": {
+            "class": "legs",
+            "armor": [10, 15]
+        },
+        "crafting": {
+            "complexity": 200,
+            "level": 10,
+            "materials": {
+                "copper": 5,
+                "stone": 3
+            }
+        }
+    },
+    "catalogue": {
+        "name": "Catalogue",
+        "desc": "A book containing all the items you've found so far",
+        "class": "tool",
+        "weight": 100,
+        "execute": function() {
+            const popup = document.createElement("div")
+            popup.className = "popup-menu"
+
+            const closeButton = document.createElement("button")
+            closeButton.className = "close-button-text"
+            closeButton.textContent = "Close"
+            closeButton.addEventListener("click", function() {
+                popup.remove()
+            })
+            popup.appendChild(closeButton)
+
+            const itemTable = document.createElement("div")
+            itemTable.className = "catalogue-item-table"
+
+            const hiddenRegex = new RegExp(/\S/g)
+            for (const id of Object.keys(itemData).sort()) {
+                const item = itemData[id]
+
+                const itemElement = document.createElement("div")
+                itemElement.className = "catalogue-item"
+                if (stats['discoveredItems'].includes(id)) {
+                    itemElement.textContent = item['name']
+                } else {
+                    itemElement.textContent = item['name'].replace(hiddenRegex, "?")
+                    itemElement.style.opacity = 0.6
+                }
+                itemElement.style.color = itemClasses[item['class']]
+                itemTable.appendChild(itemElement)
+            }
+
+            popup.appendChild(itemTable)
+
+            document.body.appendChild(popup)
+            return false
         }
     }
 }
@@ -1189,7 +1574,8 @@ const shopData = {
             {"name": "cauldron", "chance": 30, "quantity": [1, 1], "price": [60, 80]},
             {"name": "apple", "chance": 70, "quantity": [2, 3], "price": [3, 5]},
             {"name": "waterBottle", "chance": 100, "quantity": [4, 10], "price": [3, 5]},
-            {"name": "wood", "chance": 50, "quantity": [1, 2], "price": [6, 8]}
+            {"name": "wood", "chance": 50, "quantity": [1, 2], "price": [6, 8]},
+            {"name": "catalogue", "chance": 100, "quantity": [1, 1], "price": [15, 20], "check": function() {return inventory['catalogue'] === undefined && storage['catalogue'] === undefined}},
         ],
         "buy": {
             "strawBasket": {"price": 5, "minSales": 10, "maxSales": 100, "recovery": 50},
@@ -1217,7 +1603,9 @@ const shopData = {
 const mendPrices = {
     "blacksmithTown": {
         "knife": 15,
-        "copperSword": 30
+        "copperSword": 30,
+        "copperPickaxe": 30,
+        "copperAxe": 30
     }
 }
 const gyms = {
@@ -2933,7 +3321,7 @@ function changeHealth(amount) {
             arenaData = {}
         }
         playTransition()
-        if (region === "forest") {
+        if (region === "forest" || region === "underground") {
             sceneManager("huntersGuildHeal")
         } else {
             sceneManager("sleep")
@@ -3357,7 +3745,12 @@ function updateInventoryPriceText(mode, data={}) {
                     itemPrice.textContent = `$${formatNumber(calcRepairCost(currentItemData, mendPrices[data['shopName']][item]))}`
                 }
             }
-        }
+        } else if (mode === "furnace") {
+            if (item === "coal" || item === "wood") {
+                itemPrice.style.color = "#ffaa55"
+                itemPrice.textContent = formatNumberTime(item === "coal" ? 120 * 60 : 30 * 60)
+            }
+        } 
         element.appendChild(itemPrice)
     }
 }
@@ -3370,16 +3763,15 @@ function removeInventoryPrices() {
 
 function generateShop(shopName) {
     currentShop = shopName
-    if (shopData[shopName]['buy']) {
-        updateInventoryPriceText("shop", {"shopName": shopName})
-    }
     let shopItems = {}
     if (!shopStorage[shopName] || getDay(shopStorage[shopName]['time']) < getDay(time)) {
         for (const item of shopData[shopName]['sell']) {
             if (Math.random() < item['chance'] / 100) {
-                shopItems[item['name']] = {
-                    "price": randomRange(item['price'][0], item['price'][1], 0),
-                    "quantity": randomRange(item['quantity'][0], item['quantity'][1], 0)
+                if (!item['check'] || item['check']()) {
+                    shopItems[item['name']] = {
+                        "price": randomRange(item['price'][0], item['price'][1], 0),
+                        "quantity": randomRange(item['quantity'][0], item['quantity'][1], 0)
+                    }
                 }
             }
         }
@@ -3398,6 +3790,9 @@ function generateShop(shopName) {
     shopStorage[shopName]['time'] = time
     shopStorage[shopName]['items'] = shopItems
 
+    if (shopData[shopName]['buy']) {
+        updateInventoryPriceText("shop", {"shopName": shopName})
+    }
 
     const shopHolder = document.createElement("div")
     shopHolder.className = "shop-holder"
@@ -3467,6 +3862,10 @@ document.getElementById("storage-button").addEventListener("click", function() {
 
 function beginCrafting(item) {
     if (item !== null) {
+        if (itemData[item]['crafting']['level'] > getSkillLevel(itemData[item]['crafting']['type'] ?? "crafting")) {
+            insertLog(colorGen("#aaaaaa", `Crafting this requires level ${itemData[item]['crafting']['level']} ${capitaliseFirst(itemData[item]['crafting']['type'] ?? "crafting")}`))
+            return
+        }
         let nonstackablesRequired = {}
         let nonstackableCounts = {}
         for (const item of Object.values(inventoryNonStackable)) {
@@ -3531,6 +3930,23 @@ function generateCraftingMenu() {
     craftingHolder.className = "crafting-holder"
     mainElement.appendChild(craftingHolder)
 
+    const searchBar = document.createElement("input")
+    searchBar.placeholder = "Search"
+    searchBar.className = "crafting-searchbar"
+    searchBar.addEventListener("input", function() {
+        const query = searchBar.value
+        for (const child of craftingHolder.children) {
+            if (child.id && itemData[child.id.replace("crafting-item-", "")]) {
+                if (itemData[child.id.replace("crafting-item-", "")]['name'].toLowerCase().includes(query)) {
+                    child.style.display = ""
+                } else {
+                    child.style.display = "none"
+                }
+            }
+        }
+    })
+    craftingHolder.appendChild(searchBar)
+
     let nonstackableCounts = {}
     for (const item of Object.values(inventoryNonStackable)) {
         nonstackableCounts[item['name']] = (nonstackableCounts[item['name']] ?? 0) + 1
@@ -3541,6 +3957,9 @@ function generateCraftingMenu() {
     }
 
     for (const item of knownRecipes) {
+        if (itemData[item]['crafting']['type'] === "smelting") {
+            continue
+        }
         const itemParent = document.createElement("div")
         itemParent.className = "crafting-item-parent"
         itemParent.id = `crafting-item-${item}`
@@ -3553,17 +3972,21 @@ function generateCraftingMenu() {
         const craftingType = document.createElement("span")
         craftingType.className = "crafting-type"
         if (itemData[item]['crafting']['type'] === undefined) {
-            craftingType.textContent = "C"
+            craftingType.textContent = `C${itemData[item]['crafting']['level'] ?? ""}`
             craftingType.style.color = "#ffaa55"
             craftingType.setAttribute("data-tooltip-title", "Crafting")
         } else if (itemData[item]['crafting']['type'] === "alchemy") {
-            craftingType.textContent = "A"
+            craftingType.textContent = `A${itemData[item]['crafting']['level'] ?? ""}`
             craftingType.style.color = "#aa55aa"
             craftingType.setAttribute("data-tooltip-title", "Alchemy")
         }
 
+        if (itemData[item]['crafting']['level'] > getSkillLevel(itemData[item]['crafting']['type'] ?? "crafting")) {
+            itemParent.classList.add("disabled")
+        }
+
         const itemText = document.createElement("span")
-        itemText.className = "item-text"
+        itemText.className = "crafting-item-text"
         itemText.textContent = itemData[item]['name']
 
         const itemComplexity = document.createElement("span")
@@ -3609,9 +4032,196 @@ function generateCraftingMenu() {
     }
 
     craftingHolder.addEventListener("click", function(e) {
-        let item = e.target.closest("[id^=\"crafting-item-\"]")?.id?.replace("crafting-item-", "")
-        beginCrafting(item)
+        const item = e.target.closest("[id^=\"crafting-item-\"]")?.id?.replace("crafting-item-", "")
+        if (item) {
+            beginCrafting(item)
+        }
     })
+}
+
+function generateRequirements(item, multi=1) {
+    const fragment = new DocumentFragment()
+    const totalItems = Object.keys(itemData[item]['crafting']['materials']).length
+    let i = 0
+    for (let [craftingItem, amount] of Object.entries(itemData[item]['crafting']['materials'])) {
+        amount *= multi
+        const materialElement = document.createElement("span")
+        if (amount >= 1) {
+            materialElement.textContent = `x${amount} ${itemData[craftingItem]['name']}`
+            if (inventory[craftingItem] >= amount) {
+                materialElement.style.color = "#aaffaa"
+            }
+        } else {
+            materialElement.textContent = itemData[craftingItem]['name']
+            if (inventory[craftingItem] >= 1) {
+                materialElement.style.color = "#aaffaa"
+            }
+        }
+
+        fragment.appendChild(materialElement)
+
+        if (i < totalItems - 1) {
+            const dividerElement = document.createElement("span")
+            dividerElement.textContent = `, `
+            fragment.appendChild(dividerElement)
+        }
+
+        i += 1
+    }
+
+    return fragment
+}
+
+function getMaxCraftable(item) {
+    let maxCraftable = Infinity
+    for (const [craftingItem, amount] of Object.entries(itemData[item]['crafting']['materials'])) {
+        const available = inventory[craftingItem] ?? 0
+        const possible = Math.floor(available / amount)
+
+        maxCraftable = Math.min(maxCraftable, possible)
+    }
+
+    return maxCraftable === Infinity ? 0 : maxCraftable
+}
+
+function beginSmelting(item, multi) {
+    if (item !== null) {
+        if (getMaxCraftable(item) >= multi) {
+            for (const [craftingItem, amount] of Object.entries(itemData[item]['crafting']['materials'])) {
+                changeInventory(craftingItem, -amount * multi)
+                smeltStatus['contents'][craftingItem] = (smeltStatus['contents'][craftingItem] ?? 0) + amount * multi
+            }
+
+            smeltStatus['completed'] = 0
+            smeltStatus['goal'] = itemData[item]['crafting']['complexity']
+            smeltStatus['recipe'] = item
+            smeltStatus['quantity'] = multi
+            smeltStatus['timestamp'] = time
+
+            playTransition()
+            sceneManager(currentScene)
+        } else {
+            insertLog(colorGen("#aaaaaa", "Missing materials"))
+        }
+    }
+}
+
+function updateFurnace() {
+    const elapsed = Math.max(time - smeltStatus['timestamp'], 0)
+    if (!smeltStatus['recipe']) {
+        smeltStatus['fuel'] = Math.max(smeltStatus['fuel'] - elapsed, 0)
+        smeltStatus['timestamp'] = time
+        return
+    }
+
+    smeltStatus['completed'] += Math.min(elapsed, smeltStatus['fuel'])
+    smeltStatus['fuel'] = Math.max(smeltStatus['fuel'] - elapsed, 0)
+
+    const recipe = itemData[smeltStatus['recipe']]
+    const craftTime = recipe['crafting']['complexity']
+    const materials = recipe['crafting']['materials']
+
+    const completedItems = Math.min(Math.floor(smeltStatus['completed'] / craftTime), smeltStatus['quantity'])
+
+    if (completedItems > 0) {
+        for (const material in materials) {
+            const required = materials[material] * completedItems
+            smeltStatus['contents'][material] = (smeltStatus['contents'][material] || 0) - required
+
+            if (smeltStatus['contents'][material] <= 0) {
+                delete smeltStatus['contents'][material]
+            }
+        }
+
+        smeltStatus['contents'][smeltStatus['recipe']] = (smeltStatus['contents'][smeltStatus['recipe']] || 0) + completedItems
+
+        smeltStatus['quantity'] -= completedItems
+        smeltStatus['completed'] -= craftTime * completedItems
+    }
+
+    if (smeltStatus['quantity'] <= 0) {
+        smeltStatus['recipe'] = null
+        smeltStatus['quantity'] = 0
+        smeltStatus['completed'] = 0
+        smeltStatus['goal'] = 0
+    }
+
+    smeltStatus['timestamp'] = time
+}
+
+function generateSmeltingMenu() {
+    const smeltingHolder = document.createElement("div")
+    smeltingHolder.className = "smelting-holder"
+    mainElement.appendChild(smeltingHolder)
+
+    for (const item of knownRecipes) {
+        if (itemData[item]['crafting']['type'] === "smelting") {
+            let amount = 1
+            const itemParent = document.createElement("div")
+            itemParent.className = "smelting-item-parent"
+            itemParent.id = `smelting-item-${item}`
+            itemParent.addEventListener("click", function() {
+                beginSmelting(item, amount)
+            })
+            itemParent.setAttribute("data-tooltip-title", itemData[item]['name'])
+            itemParent.setAttribute("data-tooltip-text", itemData[item]['desc'])
+
+            const itemHolder = document.createElement("div")
+            itemHolder.className = "smelting-item-holder"
+
+            const itemText = document.createElement("span")
+            itemText.className = "crafting-item-text"
+            itemText.textContent = itemData[item]['name']
+
+            const itemComplexity = document.createElement("span")
+            itemComplexity.className = "item-complexity"
+            itemComplexity.textContent = formatNumberTime(itemData[item]['crafting']['complexity'] * 60)
+
+            const itemQuantityPicker = document.createElement("div")
+            itemQuantityPicker.className = "smelting-item-quantity-picker-holder"
+
+            const itemQuantityLower = document.createElement("button")
+            itemQuantityLower.className = "smelting-item-quantity-button"
+            itemQuantityLower.textContent = "<"
+            itemQuantityLower.addEventListener("click", function(e) {
+                e.stopPropagation()
+                amount = Math.max(amount - moveMulti, 1)
+                itemQuantity.textContent = amount
+                requirementsHolder.replaceChildren(generateRequirements(item, amount))
+                itemComplexity.textContent = formatNumberTime(itemData[item]['crafting']['complexity'] * 60 * amount)
+            })
+            itemQuantityPicker.appendChild(itemQuantityLower)
+
+            const itemQuantity = document.createElement("span")
+            itemQuantity.textContent = "1"
+            itemQuantityPicker.appendChild(itemQuantity)
+
+            const itemQuantityHigher = document.createElement("button")
+            itemQuantityHigher.className = "smelting-item-quantity-button"
+            itemQuantityHigher.textContent = ">"
+            itemQuantityHigher.addEventListener("click", function(e) {
+                e.stopPropagation()
+                amount = Math.min(amount + moveMulti, getMaxCraftable(item))
+                itemQuantity.textContent = amount
+                requirementsHolder.replaceChildren(generateRequirements(item, amount))
+                itemComplexity.textContent = formatNumberTime(itemData[item]['crafting']['complexity'] * 60 * amount)
+            })
+            itemQuantityPicker.appendChild(itemQuantityHigher)
+
+            const requirementsHolder = document.createElement("div")
+            requirementsHolder.className = "smelting-item-requirements"
+
+            requirementsHolder.appendChild(generateRequirements(item))
+
+            // itemHolder.appendChild(craftingType)
+            itemHolder.appendChild(itemText)
+            itemHolder.appendChild(itemComplexity)
+            itemParent.appendChild(itemHolder)
+            itemParent.appendChild(itemQuantityPicker)
+            itemParent.appendChild(requirementsHolder)
+            smeltingHolder.appendChild(itemParent)
+        }
+    }
 }
 
 function changeMoney(amount) {
@@ -3868,26 +4478,6 @@ const sceneTicks = new Map([
             changeHealth(Math.round(Math.max(calcMaxHp(xpToLevel(xp)) / 30, 2)))
         }
     }],
-    ["forestMine", function() {
-        if (equipment['tool'] !== null && itemData[equipment['tool'][0]]['subclass'] === "pickaxe") {
-            startProcess("mining", randomRange(20, 30, 0))
-            processStatus['completed'] += getMiningSpeed()
-
-            if (changeEquipmentDurability("tool", -1)) {
-                const actionText = document.getElementById("action-text")
-                if (actionText) {
-                    actionText.textContent = "You will need a pickaxe equipped to mine."
-                }
-            }
-
-            changeSkill("mining", 1)
-            changeTitleXp("miner", 1)
-            if (processStatus['completed'] >= processStatus['goal']) {
-                startProcess("mining", randomRange(20, 30, 0))
-                changeInventory("stone", randomRange(1, 2, 0))
-            }
-        }
-    }],
     ["forestGymBasic_str", function() {
         trainingAreaHandler("str", "forestGymBasic")
     }],
@@ -3954,6 +4544,15 @@ const sceneTicks = new Map([
     }],
     ["forestMountainFortressTrainingDummy", function() {
         generateEnemy("woodDummy")
+    }],
+    ["forestBlacksmithTownFurnace", function() {
+        updateFurnace()
+        if (document.getElementById("fuel-timer")) {
+            document.getElementById("fuel-timer").textContent = formatNumberTime(smeltStatus['fuel'] * 60) || "0s"
+        }
+        if (document.getElementById("furnace-contents")) {
+            document.getElementById("furnace-contents").textContent = `Contents: ${Object.entries(smeltStatus['contents']).map(([item, amount]) => `\n- x${amount} ${itemData[item]['name']}`).join("")}`
+        }
     }]
 ])
 
@@ -4030,13 +4629,7 @@ function processPlayerTurn() {
         if (equipment['weapon']) {
             const item = equipment['weapon'][0]
             const itemId = equipment['weapon'][1]
-            getEquipmentStats("weapon")['durability'] -= 1
-            document.getElementById("equipment-weapon").querySelector(".bar-fill").style.width = `${getEquipmentStats("weapon")['durability'] / getEquipmentStats("weapon")['maxDurability'] * 100}%`
-            if (getEquipmentStats("weapon")['durability'] <= 0) {
-                insertLog(`${genItemLogText(item, null)} broke`, [itemData[item]['name'], itemData[item]['desc']])
-                changeEquipment(itemId)
-                changeInventory(item, -1, itemId)
-            }
+            changeEquipmentDurability("weapon", -1)
 
             if (itemData[item]['equipment']['execute']) {
                 itemData[item]['equipment']['execute'](turnActualDmg)
@@ -4390,7 +4983,12 @@ function updateTooltip() {
                 if (tooltipItemData['damage']) {tooltipText += `Dmg: ${colorGen("#ff0000", tooltipItemData['damage'])}\n`}
                 if (tooltipItemData['durability']) {tooltipText += `Durability: ${colorGen("#ffff00", tooltipItemData['durability'])}\n`}
                 if (tooltipItemData['armor']) {tooltipText += `Armor: ${colorGen("#00ffff", tooltipItemData['armor'])}\n`}
-                if (itemData[item]) {tooltipText += `Weight: ${colorGen("#00ff00", `${formatNumber(itemData[item]['weight'])}g`)}\n`}
+                if (itemData[item]) {
+                    if (itemData[item]?.['equipment']?.['efficiency']) {
+                        tooltipText += `Efficiency: ${colorGen("#00ffff", `${formatNumber(itemData[item]['equipment']['efficiency'])}`)}\n`
+                    }
+                    tooltipText += `Weight: ${colorGen("#00ff00", `${formatNumber(itemData[item]['weight'])}g`)}\n`
+                }
             }
         } else if (tooltipSpecial === "stat") {
             const stat = activeTarget.id.replace("stat-", "")
@@ -4754,6 +5352,18 @@ document.getElementById("inventory-table").addEventListener("click", function(e)
         }
     }
 
+    if (currentScene === "forestBlacksmithTownFurnace") {
+        if (item === "coal" || item === "wood") {
+            const useCount = itemId !== undefined ? 1 : Math.min(inventory[item], moveMulti)
+            changeInventory(item, -useCount)
+            smeltStatus['fuel'] += (item === "coal" ? 120 : 30) * useCount
+            if (document.getElementById("fuel-timer")) {
+                document.getElementById("fuel-timer").textContent = formatNumberTime(smeltStatus['fuel'] * 60) || "0s"
+            }
+            return
+        }
+    }
+
     if (item !== null) {
         if (itemData[item]['execute']) {
             if (itemData[item]['execute']() !== false) {
@@ -4868,6 +5478,15 @@ function changeEquipmentDurability(selected, change) {
         insertLog(`${genItemLogText(item)} broke`, [itemData[item]['name'], itemData[item]['desc']])
         changeEquipment(itemId)
         changeInventory(item, -1, itemId)
+
+        if (settings['autoSwitchOnBreak']) {
+            for (const [id, data] of Object.entries(inventoryNonStackable)) {
+                if (data['name'] === item) {
+                    changeEquipment(id)
+                    break
+                }
+            }
+        }
         return true
     }
 }
@@ -4890,6 +5509,48 @@ function changePrependText(text) {
     if (currentPrependText !== text) {
         currentPrependText = text
         prependTextElement.innerHTML = text
+    }
+}
+
+const mineData = {
+    "forestMineLayer1": {
+        "difficulty": [20, 30],
+        "drop": function() {
+            changeInventory("stone", randomRange(1, 2, 0))
+        },
+        "cycles": 30
+    },
+    "forestMineLayer2": {
+        "difficulty": [25, 35],
+        "drop": function() {
+            rng = Math.random()
+            if (rng < 0.5) {
+                changeInventory("stone", randomRange(1, 2, 0))
+            } else if (rng < 0.7) {
+                changeInventory("coal", randomRange(1, 2, 0))
+            } else {
+                changeInventory("tinOre", randomRange(1, 2, 0))
+            }
+        },
+        "cycles": 50
+    },
+    "forestMineLayer3": {
+        "difficulty": [30, 40],
+        "drop": function() {
+            rng = Math.random()
+            if (rng < 0.2) {
+                changeInventory("stone", randomRange(1, 2, 0))
+            } else if (rng < 0.4) {
+                changeInventory("coal", randomRange(1, 2, 0))
+            } else if (rng < 0.6) {
+                changeInventory("tinOre", randomRange(1, 2, 0))
+            } else if (rng < 0.8) {
+                changeInventory("flint", randomRange(1, 2, 0))
+            } else {
+                changeInventory("copperOre", randomRange(1, 2, 0))
+            }
+        },
+        // "cycles": 100
     }
 }
 
@@ -4931,6 +5592,42 @@ const actionData = {
                 }
             }
         }
+    },
+    "mine": {
+        "name": "Mine",
+        "enable": function() {
+            startProcess("mining", randomRange(20, 30, 0))
+            changePrependText(`You are mining${processingGen()}\n\n`)
+        },
+        "disable": function() {
+            if (processStatus['type'] === "mining") {
+                stopProcess()
+                changePrependText()
+            }
+        },
+        "tick": function() {
+            if (equipment['tool'] !== null && itemData[equipment['tool'][0]]['subclass'] === "pickaxe") {
+                changeEnergy(-0.2)
+                processStatus['completed'] += getMiningSpeed()
+                changeEquipmentDurability("tool", -1)
+                
+                changeSkill("mining", 1)
+                changeTitleXp("miner", 1)
+                if (processStatus['completed'] >= processStatus['goal']) {
+                    startProcess("mining", randomRange(20, 30, 0))
+                    mineData[currentScene]['drop']()
+                    checks[`mine_${currentScene}`] = (checks[`mine_${currentScene}`] ?? 0) + 1
+                    if (checks[`mine_${currentScene}`] === mineData[currentScene]['cycles']) {
+                        sceneManager(currentScene)
+                        playTransition()
+                    }
+                }
+
+                changePrependText(`You are mining${processingGen()}${mineData[currentScene]['cycles'] && mineData[currentScene]['cycles'] > checks[`mine_${currentScene}`] ? `\nYou are ${((checks[`mine_${currentScene}`] ?? 0) / mineData[currentScene]['cycles'] * 100).toFixed(1)}% there to the next layer` : ""}\n\n`)
+            } else {
+                changePrependText(`You need a pickaxe to mine.\n\n`)
+            }
+        }
     }
 }
 
@@ -4945,6 +5642,17 @@ function generateActions() {
             for (const tool of Object.values(inventoryNonStackable)) {
                 if (itemData[tool['name']]['subclass'] === "axe") {
                     possibleActions.push("chopTrees")
+                    break
+                }
+            }
+        }
+    } if (region === "underground" && Object.keys(mineData).includes(currentScene)) {
+        if (equipment['tool'] !== null && itemData[equipment['tool'][0]]['subclass'] === "pickaxe") {
+            actions.push("mine")
+        } else {
+            for (const tool of Object.values(inventoryNonStackable)) {
+                if (itemData[tool['name']]['subclass'] === "pickaxe") {
+                    possibleActions.push("mine")
                     break
                 }
             }
@@ -5068,7 +5776,18 @@ const sceneProperties = {
     "forestMountainMiddle": ["outdoors"],
     "forestMountainTop": ["outdoors"],
     "forestMountainFortressYard": ["outdoors"],
-    "forestMountainFortressDormitorySleep": ["sleep"]
+    "forestMountainFortressLead": ["outdoors"],
+    "forestMountainFortressLeadFightIntro": ["outdoors"],
+    "forestMountainFortressLeadFight": ["outdoors"],
+    "forestMountainFortressTrainingArea": ["outdoors"],
+    "forestMountainFortressTrainingArea_str": ["outdoors"],
+    "forestMountainFortressTrainingArea_def": ["outdoors"],
+    "forestMountainFortressTrainingArea_spd": ["outdoors"],
+    "forestMountainFortressTrainingArea_dex": ["outdoors"],
+    "forestMountainFortressTrainingDummy": ["outdoors"],
+    "forestMountainFortressDormitorySleep": ["sleep"],
+    "forestBlacksmithTownGate": ["outdoors"],
+    "forestBlacksmithTownCenter": ["outdoors"]
 }
 
 const sceneRegions = {
@@ -5097,7 +5816,9 @@ const sceneRegions = {
     "huntersGuild": "forest",
     "huntersGuildHeal": "forest",
     "forestLayer2": "forest",
-    "forestMine": "forest",
+    "forestMineLayer1": "underground",
+    "forestMineLayer2": "underground",
+    "forestMineLayer3": "underground",
     "forestGym": "forest",
     "forestLayer3": "forest",
     "forestMountain": "forest",
@@ -5715,14 +6436,31 @@ class scenes {
     }
 
     static forestMineEntrance() {
-        return `You are at the entrance of the mine. It appears to be abandoned.\n\n{![enter.png]Enter|forestMine}\n\n{![forest.png]Forest|forestLayer2}`
+        return `You are at the entrance of the mine. It appears to be abandoned.\n\n{![enter.png]Enter|forestMineLayer1}\n\n{![forest.png]Forest|forestLayer2}`
     }
 
-    static forestMine() {
+    static forestMineLayer1() {
         discoverRecipe("woodenPickaxe")
-        let r = `You are in the mine.\n`
-        r += equipment['tool'] !== null && itemData[equipment['tool'][0]]['subclass'] === "pickaxe" ? `<span id=action-text>You are mining for stone and other materials with your pickaxe${processingGen()}</span>` : `<span id=action-text>You will need a pickaxe equipped to mine.</span>`
-        r += `\n\n{![leave.png]Leave|forestMineEntrance}`
+        let r = `You are in the mine.\n${colorGen("#aaaaaa", "(Note that the mining operation has been moved to the actions bottombar)")}\n\n`
+        if (checks['mine_forestMineLayer1'] >= mineData['forestMineLayer1']['cycles']) {
+            r += `{![arrow_down.png]Descend|forestMineLayer2}\n\n`
+        }
+        r += `{![leave.png]Leave|forestMineEntrance}`
+        return r
+    }
+
+    static forestMineLayer2() {
+        let r = `You are in the second layer of the mine. It's somewhat dark.\n\n`
+        if (checks['mine_forestMineLayer2'] >= mineData['forestMineLayer2']['cycles']) {
+            r += `{![arrow_down.png]Descend|forestMineLayer3}\n`
+        }
+        r += `{![arrow_up.png]Ascend|forestMineLayer1}`
+        return r
+    }
+
+    static forestMineLayer3() {
+        let r = `You are in the third layer of the mine. It's quite dark.\n\n`
+        r += `{![arrow_up.png]Ascend|forestMineLayer2}`
         return r
     }
 
@@ -5898,11 +6636,21 @@ class scenes {
     }
 
     static forestBlacksmithTownCenter() {
-        return `You are standing in the center of the Blacksmith Town. It's relatively small for a town. There's only one building available and multiple signs that state "Under construction".\n\n{![anvil.png]Mender|forestBlacksmithTownMender}\n\n{![leave.png]Leave|forestBlacksmithTownGate}`
+        return `You are standing in the center of the Blacksmith Town. It's relatively small for a town. There's only two buildings available and multiple signs that state "Under construction".\n\n{![anvil.png]Mender|forestBlacksmithTownMender}\n{![fire.png]Furnace|forestBlacksmithTownFurnace}\n\n{![leave.png]Leave|forestBlacksmithTownGate}`
     }
 
     static forestBlacksmithTownMender() {
         return `"Greetings, I can mend some of your tools for a small fee to restore them to their full durability. Choose a tool from your inventory and I'll get right to work."\n\n{![leave.png]Leave|forestBlacksmithTownCenter|0|removeInventoryPrices}`
+    }
+
+    static forestBlacksmithTownFurnace() {
+        updateFurnace()
+        let r = `You are at the public furnance of the blacksmith town. You can smelt ores here but you'll need to provide your own fuel.\nThere is ${colorGen("#ccccff", formatNumberTime(smeltStatus['fuel'] * 60) || "0s", "fuel-timer")} of fuel left. Select coal or wood from your inventory to add fuel.`
+        if (Object.keys(smeltStatus['contents']).length !== 0) {
+            r += `\n\n{Collect Items|forestBlacksmithTownFurnace|0|furnaceCollect}\n<span id=furnace-contents>Contents: ${Object.entries(smeltStatus['contents']).map(([item, amount]) => `\n- x${amount} ${itemData[item]['name']}`).join("")}</span>`
+        }
+        r += `\n\n{![leave.png]Leave|forestBlacksmithTownCenter|0|leaveFurnace}`
+        return r
     }
 }
 
@@ -6092,6 +6840,23 @@ class sceneFunctions {
     static removeInventoryPrices() {
         removeInventoryPrices()
     }
+
+    static furnaceCollect() {
+        smeltStatus['recipe'] = null
+        smeltStatus['quantity'] = 0
+        smeltStatus['completed'] = 0
+        smeltStatus['goal'] = 0
+        for (const [item, amount] of Object.entries(smeltStatus['contents'])) {
+            if (changeInventory(item, amount)) {
+                delete smeltStatus['contents'][item]
+            }
+        }
+    }
+
+    static leaveFurnace() {
+        removeInventoryPrices()
+        smeltStatus['timestamp'] = time
+    }
 }
 
 class sceneEndFunctions {
@@ -6118,6 +6883,13 @@ class sceneEndFunctions {
 
     static forestBlacksmithTownMender() {
         updateInventoryPriceText("mender", {"shopName": "blacksmithTown"})
+    }
+
+    static forestBlacksmithTownFurnace() {
+        if (Object.keys(smeltStatus['contents']).length === 0) {
+            generateSmeltingMenu()
+        }
+        updateInventoryPriceText("furnace")
     }
 }
 
@@ -6329,6 +7101,14 @@ let routeData = {
     "index": -1
 }
 
+function loadStylesheet(href, id) {
+    const link = document.createElement("link")
+    link.id = id
+    link.rel = "stylesheet"
+    link.href = href
+    document.head.appendChild(link)
+}
+
 const settingsData = {
     "sceneTransitions": {
         "type": "toggle",
@@ -6383,6 +7163,12 @@ const settingsData = {
         "text": "Auto Repeat Crafting",
         "default": false
     },
+    "autoSwitchOnBreak": {
+        "type": "toggle",
+        "text": "Auto Switch Broken Tools",
+        "tooltip": "Automatically switches to another tool of the same kind when broken",
+        "default": false
+    },
     "skipTravel": {
         "type": "number",
         "text": "Skip Travel Under",
@@ -6396,6 +7182,21 @@ const settingsData = {
         "default": "${dayName} ${timeName} ${year}-${month}-${day} ${hours}:${minutes}"
     },
     // Theme stuff
+    "theme_base": {
+        "type": "dropdown",
+        "text": "Base Theme",
+        "default": "Arkivia",
+        "options": ["Arkivia", "Proto23", "Midnight"],
+        "execute": function(value) {
+            const values = {"Arkivia": null, "Proto23": "proto23.css", "Midnight": "midnight.css"}
+            if (document.getElementById("theme-base")) {
+                document.getElementById("theme-base").remove()
+            }
+            if (values[value]) {
+                loadStylesheet(values[value], "theme-base")
+            }
+        }
+    },
     "theme_background": {
         "type": "color",
         "text": "Background Color",
@@ -6618,13 +7419,16 @@ const settingsCategories = {
     "gameplay": {
         "name": "Gameplay",
         "settings": [
-            "autoRepeatCrafting"
+            "autoRepeatCrafting",
+            "autoSwitchOnBreak"
         ]
     },
     "theme": {
         "name": "Theme",
         "settings": [
             {"type": "text", "text": "These features are experimental and incomplete"},
+            "",
+            "theme_base",
             "",
             "theme_background",
             "theme_color",
@@ -6802,7 +7606,7 @@ for (const [setting, value] of Object.entries(settings)) {
                 } else if (value === false && settingsData[setting]['off']) {
                     settingsData[setting]['off']()
                 }
-            } else if (settingsData[setting]['type'] === "color") {
+            } else if (settingsData[setting]['type'] === "color" || settingsData[setting]['type'] === "dropdown") {
                 settingsData[setting]['execute'](value)
             }
         }
@@ -6885,6 +7689,10 @@ document.getElementById("settings-button").addEventListener("click", function() 
                             const text = document.createElement("span")
                             text.textContent = values['text']
                             if (checkModified(option)) {text.style.color = "#ffeeaa"}
+                            if (values['tooltip']) {
+                                text.setAttribute("data-tooltip-title", values['text'])
+                                text.setAttribute("data-tooltip-text", values['tooltip'])
+                            }
                             holder.appendChild(text)
                         } else if (values['type'] === "text" || values['type'] === "number") {
                             const text = document.createElement("span")
@@ -6965,6 +7773,37 @@ document.getElementById("settings-button").addEventListener("click", function() 
                             })
 
                             holder.appendChild(resetButton)
+                        } else if (values['type'] === "dropdown") {
+                            const text = document.createElement("span")
+                            text.textContent = values['text']
+                            if (checkModified(option)) {text.style.color = "#ffeeaa"}
+                            holder.appendChild(text)
+
+                            const select = document.createElement("select")
+                            select.className = "settings-option-select"
+
+                            for (const option of values['options']) {
+                                const optionElement = document.createElement("option")
+                                optionElement.value = option
+                                optionElement.textContent = option
+                                select.appendChild(optionElement)
+                            }
+
+                            select.addEventListener("change", function() {
+                                if (select.value !== values['default']) {
+                                    settings[option] = select.value
+                                    text.style.color = "#ffeeaa"
+                                } else {
+                                    delete settings[option]
+                                    text.style.color = ""
+                                }
+                                if (values['execute']) {values['execute'](select.value)}
+                                saveToLocal(settings, "arkivia-settings")
+                                console.log(select.value)
+                            })
+
+                            select.value = getSettingValue(option)
+                            holder.appendChild(select)
                         }
                         settingsOptionsElement.appendChild(holder)   
                     }
@@ -7134,7 +7973,7 @@ function makeSave() { // Optimisation at all costs
         oldScene, currentScene, sceneText, region, currentPrependText, // Scenes
         quests, completedQuests, checks, dailyChecks, questProgression, // Quests
         stats, // Stats
-        knownRecipes, craftStatus, craftingSelection, // Crafting
+        knownRecipes, craftStatus, craftingSelection, smeltStatus, // Crafting
         exploreStatus, travelStatus, // Exploration
         debugEnabled, // Debug
         weather, weatherStartTime, // Environment
@@ -7184,6 +8023,7 @@ function makeSave() { // Optimisation at all costs
     // Crafting
     if (base['craftStatus']['recipe'] === null && base['craftStatus']['selected'] === null) {base['craftStatus'] = undefined}
     if (base['craftingSelection'] === false) {base['craftingSelection'] = undefined}
+    if (base['smeltStatus']['recipe'] === null && Object.keys(base['smeltStatus']['contents']).length === 0 && base['smeltStatus']['fuel'] === 0) {base['smeltStatus'] = undefined}
 
     // Exploration
     if (base['exploreStatus']['area'] === null) {base['exploreStatus'] = undefined}
@@ -7532,6 +8372,7 @@ function loadSave(dict) {
         knownRecipes = Array.from(new Set([...knownRecipes, ...(dict['knownRecipes'] ?? [])]))
         craftStatus = dict['craftStatus'] ?? craftStatus
         craftingSelection = dict['craftingSelection'] ?? craftingSelection
+        smeltStatus = dict['smeltStatus'] ?? smeltStatus
 
         if (dict['craftStatus']) {
             for (const itemId of dict['craftStatus']['using']) {
