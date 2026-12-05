@@ -504,6 +504,7 @@ img {
     position: relative;
     border: 2px solid var(--equipment-border);
     height: 24px;
+    overflow: hidden;
 }
 
 .bar-fill.equipment {
@@ -517,6 +518,7 @@ img {
     line-height: 24px;
     color: var(--unfocused-color);
     position: relative;
+    white-space: nowrap;
 }
 
 #debug-scene-jump-autocomplete-suggestions {

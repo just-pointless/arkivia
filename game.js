@@ -1,4 +1,4 @@
-const VERSION = "0.30.1"
+const VERSION = "0.30.2"
 
 const gameTitleElement = document.getElementById("game-title")
 gameTitleElement.textContent = `Arkivia v${VERSION}`
@@ -2048,10 +2048,12 @@ function updateBar(bar, change=null) {
             energyBarFillElement.style.width = `${energy / getMaxEnergy() * 100}%`
             energyBarFillElement.style.right = ""
             energyBarFillElement.style.backgroundColor = ""
+            energyBarFillElement.style.background = ""
         } else {
             energyBarFillElement.style.width = `${-energy / 20 * 100}%`
             energyBarFillElement.style.right = "0"
             energyBarFillElement.style.backgroundColor = "#440000"
+            energyBarFillElement.style.background = "#440000"
         }
     } else if (bar === "xp") {
         xpBarTextElement.textContent = `XP: ${formatNumber(xpIntoLevel(xp), "round")}/${formatNumber(xpForLevel(xpToLevel(xp)), "round")}`
@@ -5130,7 +5132,7 @@ function changeEquipment(itemId) {
         }
         equipment[itemClass] = [item, itemId]
         if (itemData[item]['name'].length * fontCharWidth > 140) {
-            textElem.style.fontSize = `${Math.floor(16 * (144 / (itemData[item]['name'].length * fontCharWidth)))}px`
+            textElem.style.fontSize = `${Math.floor(16 * (140 / (itemData[item]['name'].length * fontCharWidth)))}px`
         } else {
             textElem.style.fontSize = ""
         }
