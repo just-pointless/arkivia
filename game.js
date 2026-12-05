@@ -1,4 +1,4 @@
-const VERSION = "0.30"
+const VERSION = "0.30.1"
 
 const gameTitleElement = document.getElementById("game-title")
 gameTitleElement.textContent = `Arkivia v${VERSION}`
@@ -4085,6 +4085,7 @@ function getMaxCraftable(item) {
 }
 
 function beginSmelting(item, multi) {
+    if (multi < 1) {return}
     if (item !== null) {
         if (getMaxCraftable(item) >= multi) {
             for (const [craftingItem, amount] of Object.entries(itemData[item]['crafting']['materials'])) {
@@ -4201,7 +4202,7 @@ function generateSmeltingMenu() {
             itemQuantityHigher.textContent = ">"
             itemQuantityHigher.addEventListener("click", function(e) {
                 e.stopPropagation()
-                amount = Math.min(amount + moveMulti, getMaxCraftable(item))
+                amount = Math.min(amount + moveMulti, getMaxCraftable(item) || 1)
                 itemQuantity.textContent = amount
                 requirementsHolder.replaceChildren(generateRequirements(item, amount))
                 itemComplexity.textContent = formatNumberTime(itemData[item]['crafting']['complexity'] * 60 * amount)
@@ -6847,7 +6848,7 @@ class sceneFunctions {
         smeltStatus['completed'] = 0
         smeltStatus['goal'] = 0
         for (const [item, amount] of Object.entries(smeltStatus['contents'])) {
-            if (changeInventory(item, amount)) {
+            if (changeInventory(item, amount) || amount === 0) {
                 delete smeltStatus['contents'][item]
             }
         }
