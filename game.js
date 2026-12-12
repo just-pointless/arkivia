@@ -1,4 +1,4 @@
-const VERSION = "0.30.2"
+const VERSION = "0.31"
 
 const gameTitleElement = document.getElementById("game-title")
 gameTitleElement.textContent = `Arkivia v${VERSION}`
@@ -111,6 +111,7 @@ let debugEnabled = false
 let discardMode = false
 let totalSkillLevel = 0
 let currentShop = null
+let droppedItems = {"stackable": {}, "unstackable": {}}
 
 const linkRegex = new RegExp(/\{([^|{}]+)\|([^|{}]+)\|?([^|{}]+)?\|?([^|{}(]+)?\(?([^(){}|]+)?\)?}/g)
 const textSplitter = new RegExp(/{[^}]{1,}}/g)
@@ -378,6 +379,67 @@ const enemyData = {
         ],
         "xp": [15, 20],
         "skillXp": 1.5
+    },
+    "snake": {
+        "name": "Snake",
+        "health": [350, 400],
+        "str": [150, 170],
+        "def": [40, 60],
+        "spd": [100, 120],
+        "dex": [130, 150],
+        "xp": [30, 40],
+        "attackExecute": function(dmg) {
+            if (dmg > 0) {
+                if (Math.random() <= 0.3) {
+                    changeEffect("poison", 4, false, {"change": 0.8, "dmg": dmg / 2})
+                    insertLog(colorGen(effectData['poison']['color'], `You are poisoned`))
+                }
+            }
+        }
+    },
+    "fox": {
+        "name": "Fox",
+        "health": [500, 600],
+        "str": [150, 180],
+        "def": [150, 180],
+        "spd": [100, 110],
+        "dex": [80, 90],
+        "xp": [30, 40],
+        "armor": [10, 15]
+    },
+    "strayDog": {
+        "name": "Stray Dog",
+        "health": [450, 500],
+        "str": [300, 350],
+        "def": [90, 120],
+        "spd": [120, 130],
+        "dex": [50, 60],
+        "xp": [30, 40],
+        "damageMultiplier": [1.2, 1.3]
+    },
+    "owl": {
+        "name": "Owl",
+        "health": [800, 1000],
+        "str": [200, 250],
+        "def": [120, 150],
+        "spd": [200, 250],
+        "dex": [200, 250],
+        "xp": [30, 40],
+        "armor": [40, 45],
+        "damageMultiplier": [1.2, 1.3]
+    },
+    "obsidianDummy": {
+        "name": "Obsidian Dummy"
+    },
+    "crab": {
+        "name": "Crab",
+        "health": [500, 600],
+        "str": [300, 350],
+        "def": [150, 170],
+        "spd": [170, 200],
+        "dex": [200, 250],
+        "xp": [35, 45],
+        "damageMultiplier": [1.2, 1.3]
     }
 }
 const skillData = {
@@ -481,6 +543,21 @@ const skillData = {
         "name": "Meditation",
         "desc": "Increases skill xp gain of all skills",
         "scaling": 1.25
+    },
+    "fishing": {
+        "name": "Fishing",
+        "desc": "Increases speed of fishing",
+        "scaling": 1.3
+    },
+    "ironStomach": {
+        "name": "Iron Stomach",
+        "desc": "Reduces side effects of eating raw food",
+        "scaling": 1.3
+    },
+    "farming": {
+        "name": "Farming",
+        "desc": "Get paid more doing farm work",
+        "scaling": 1.3
     }
 }
 const itemClasses = {
@@ -1356,6 +1433,124 @@ const itemData = {
             document.body.appendChild(popup)
             return false
         }
+    },
+    "basicFishingRod": {
+        "name": "Basic Fishing Rod",
+        "desc": "A basic fishing rod made out of wood",
+        "class": "gear",
+        "subclass": "fishingRod",
+        "weight": 400,
+        "durability": [30, 50],
+        "stackable": false,
+        "equipment": {
+            "class": "tool",
+            "efficiency": 1
+        },
+        "crafting": {
+            "complexity": 120,
+            "materials": {
+                "wood": 2
+            }
+        }
+    },
+    "basicBait": {
+        "name": "Basic Bait",
+        "desc": "Basic bait used for catching basic fish",
+        "class": "tool",
+        "weight": 50
+    },
+    "rawGuppy": {
+        "name": "Raw Guppy",
+        "desc": "Tiny raw fish, should be cooked before eating safely. Increases energy by 2",
+        "class": "consumable",
+        "weight": 1,
+        "obtainExecute": function() {
+            discoverRecipe("guppy")
+        },
+        "execute": function() {
+            changeEnergy(2)
+            if (Math.random() < 0.8) {
+                changeEffect("foodPoisoning", time + 30, true)
+            }
+        }
+    },
+    "guppy": {
+        "name": "Guppy",
+        "desc": "Tiny fish. Increases energy by 3",
+        "class": "consumable",
+        "weight": 1,
+        "execute": function() {
+            changeEnergy(3)
+        },
+        "crafting": {
+            "type": "smelting",
+            "complexity": 5,
+            "materials": {
+                "rawGuppy": 1
+            }
+        }
+    },
+    "rawAnchovy": {
+        "name": "Raw Anchovy",
+        "desc": "Tiny raw fish, should be cooked before eating safely. Increases energy by 3",
+        "class": "consumable",
+        "weight": 5,
+        "obtainExecute": function() {
+            discoverRecipe("anchovy")
+        },
+        "execute": function() {
+            changeEnergy(3)
+            if (Math.random() < 0.8) {
+                changeEffect("foodPoisoning", time + 30, true)
+            }
+        }
+    },
+    "anchovy": {
+        "name": "Anchovy",
+        "desc": "Tiny fish. Increases energy by 5",
+        "class": "consumable",
+        "weight": 5,
+        "execute": function() {
+            changeEnergy(5)
+        },
+        "crafting": {
+            "type": "smelting",
+            "complexity": 5,
+            "materials": {
+                "rawAnchovy": 1
+            }
+        }
+    },
+    "rawSardine": {
+        "name": "Raw Sardine",
+        "desc": "Small raw fish, should be cooked before eating safely. Increases energy by 5",
+        "class": "consumable",
+        "weight": 50,
+        "obtainExecute": function() {
+            discoverRecipe("sardine")
+        },
+        "execute": function() {
+            changeEnergy(5)
+            if (Math.random() < 0.8) {
+                changeEffect("foodPoisoning", time + 30, true)
+            }
+        }
+    },
+    "sardine": {
+        "name": "Sardine",
+        "desc": "Small fish. Increases energy by 8",
+        "class": "consumable",
+        "weight": 50,
+        "execute": function() {
+            changeEnergy(8)
+        },
+        "crafting": {
+            "type": "smelting",
+            "complexity": 5,
+            "materials": {
+                "rawSardine": 1
+            }
+        }
     }
 }
 const effectData = {
@@ -1409,6 +1604,11 @@ const effectData = {
         "desc": "Unable to attack",
         "color": "#9999dd"
     },
+    "foodPoisoning": {
+        "name": "Food Poisoning",
+        "desc": "Takes damage over time",
+        "color": "#77aa77"
+    }
 }
 const questData = {
     "dojoIntro1": {
@@ -1565,6 +1765,33 @@ const questData = {
             }
         }
     },
+    "fishingRod": {
+        "name": "Fishing Rod",
+        "desc": "You need to give the fisherman 2 pieces of wood so that he can craft you a fishing rod",
+        "repeatable": false,
+        "manualComplete": true,
+        "goals": {
+            "items": {
+                "wood": {"amount": 2}
+            }
+        }
+    },
+    "searidgeFarmer1": {
+        "name": "Barn Crabs",
+        "desc": "The farmer in Searidge has requested you to clear the crabs invading his barn",
+        "repeatable": false,
+        "manualComplete": true,
+        "goals": {
+            "checks": {
+                "searidgeBarnCrabsRemaining": {
+                    "name": "Cleared",
+                    "lifetime": true,
+                    "amount": 100,
+                    "check": function() {return 100 - (checks['searidgeBarnCrabsRemaining'] ?? 100)}
+                }
+            }
+        }
+    }
 }
 const shopData = {
     "merchant": {
@@ -1598,6 +1825,20 @@ const shopData = {
             "exercisePill": {"price": 2, "minSales": 10, "maxSales": 300, "recovery": 100},
             "exercisePotion": {"price": 12, "minSales": 10, "maxSales": 100, "recovery": 30},
         }
+    },
+    "searidgeFishingShop": {
+        "sell": [
+            {"name": "basicFishingRod", "chance": 100, "quantity": [1, 2], "price": [8, 12]},
+            {"name": "basicBait", "chance": 100, "quantity": [20, 30], "price": [1, 1]},
+        ],
+        "buy": {
+            "rawGuppy": {"price": 1, "minSales": 10, "maxSales": 100, "recovery": 50},
+            "guppy": {"price": 2, "minSales": 10, "maxSales": 100, "recovery": 50},
+            "rawAnchovy": {"price": 2, "minSales": 10, "maxSales": 100, "recovery": 50},
+            "anchovy": {"price": 3, "minSales": 10, "maxSales": 100, "recovery": 50},
+            "rawSardine": {"price": 3, "minSales": 10, "maxSales": 100, "recovery": 50},
+            "sardine": {"price": 4, "minSales": 10, "maxSales": 100, "recovery": 50}
+        }
     }
 }
 const mendPrices = {
@@ -1605,7 +1846,11 @@ const mendPrices = {
         "knife": 15,
         "copperSword": 30,
         "copperPickaxe": 30,
-        "copperAxe": 30
+        "copperAxe": 30,
+        "copperHelmet": 30,
+        "copperChestplate": 30,
+        "copperBracers": 30,
+        "copperLeggings": 30
     }
 }
 const gyms = {
@@ -1650,7 +1895,8 @@ const titleData = {
     "alchemist": {"name": "Alchemist"},
     "miner": {"name": "Miner"},
     "lumberjack": {"name": "Lumberjack"},
-    "walker": {"name": "Walker"}
+    "walker": {"name": "Walker"},
+    "fisher": {"name": "Fisher"}
 }
 const arenaStatData = [
     {"health": [30, 40], "stats": [4,6], "reward": 10},
@@ -1727,7 +1973,7 @@ function formatNumberTime(seconds) {
     const hours = Math.floor((seconds % 86400) / 3600)
     const minutes = Math.floor((seconds % 3600) / 60)
     const second = Math.floor(seconds % 60)
-    return `${days > 0 ? `${days}d ` : ""}${hours > 0 ? `${hours}h ` : ""}${minutes > 0 ? `${minutes}m ` : ""}${second > 0 ? `${second}s ` : ""}`
+    return `${days > 0 ? `${days}d ` : ""}${hours > 0 ? `${hours}h ` : ""}${minutes > 0 ? `${minutes}m ` : ""}${second > 0 ? `${second}s ` : ""}`.trimEnd()
 }
 
 function getDay(timeNow=time) {
@@ -2034,7 +2280,7 @@ const enemyHealthbarFillElement = document.getElementById("enemy-healthbar-fill"
 const enemyHealthbarFillDamageElement = document.getElementById("enemy-healthbar-fill-damage")
 function updateBar(bar, change=null) {
     if (bar === "health") {
-        healthbarTextElement.textContent = `HP: ${formatNumber(health, "round")}/${formatNumber(calcMaxHp(), "round")}`
+        healthbarTextElement.textContent = `HP: ${formatNumber(health, "floorAbove1k")}/${formatNumber(calcMaxHp(), "floorAbove1k")}`
         healthbarFillElement.style.width = `${health / calcMaxHp() * 100}%`
         if (change !== null) {
             healthbarFillDamageElement.style.left = `${health / calcMaxHp() * 100}%`
@@ -2056,11 +2302,11 @@ function updateBar(bar, change=null) {
             energyBarFillElement.style.background = "#440000"
         }
     } else if (bar === "xp") {
-        xpBarTextElement.textContent = `XP: ${formatNumber(xpIntoLevel(xp), "round")}/${formatNumber(xpForLevel(xpToLevel(xp)), "round")}`
+        xpBarTextElement.textContent = `XP: ${formatNumber(xpIntoLevel(xp), "floorAbove1k")}/${formatNumber(xpForLevel(xpToLevel(xp)), "floorAbove1k")}`
         xpBarFillElement.style.width = `${xpIntoLevel(xp) / xpForLevel(xpToLevel(xp)) * 100}%`
         updateLevelText(xp)
     } else if (bar === "enemyHealth") {
-        enemyHealthbarTextElement.textContent = `HP: ${formatNumber(combatStatus['enemyHealth'], "round")}/${formatNumber(combatStatus['enemyMaxHealth'], "round")}`
+        enemyHealthbarTextElement.textContent = `HP: ${formatNumber(combatStatus['enemyHealth'], "floorAbove1k")}/${formatNumber(combatStatus['enemyMaxHealth'], "floorAbove1k")}`
         enemyHealthbarFillElement.style.width = `${combatStatus['enemyHealth'] / combatStatus['enemyMaxHealth'] * 100}%`
         if (change !== null) {
             enemyHealthbarFillDamageElement.style.left = `${combatStatus['enemyHealth'] / combatStatus['enemyMaxHealth'] * 100}%`
@@ -2102,6 +2348,20 @@ function updateEnemyBattlestats(statName=null) {
         }
     }
     document.getElementById(`enemy-stat-total`).textContent = `Ttl: ${formatNumber(total, "floor", true)}`
+
+    if (combatStatus['damageMultiplier']) {
+        document.getElementById("enemy-stat-dmg").textContent = `Dmg: ${formatNumber(combatStatus['damageMultiplier'], "floor", true)}`
+        document.getElementById("enemy-stat-dmg").style.display = ""
+    } else {
+        document.getElementById("enemy-stat-dmg").style.display = "none"
+    }
+
+    if (combatStatus['armor']) {
+        document.getElementById("enemy-stat-armor").textContent = `Arm: ${formatNumber(combatStatus['armor'], "floor", true)}`
+        document.getElementById("enemy-stat-armor").style.display = ""
+    } else {
+        document.getElementById("enemy-stat-armor").style.display = "none"
+    }
 }
 
 function colorGen(hex, text, id=null) {
@@ -2218,6 +2478,15 @@ function generateEnemy(enemyName, stats=null) {
             combatStatus['enemyStats'][stat] = enemy[stat]
         }
     }
+
+    if (enemy['damageMultiplier']) {
+        combatStatus['damageMultiplier'] = Array.isArray(enemy['damageMultiplier']) ? randomRange(enemy['damageMultiplier'][0], enemy['damageMultiplier'][1], 2) : enemy['damageMultiplier']
+    }
+
+    if (enemy['armor']) {
+        combatStatus['armor'] = Array.isArray(enemy['armor']) ? randomRange(enemy['armor'][0], enemy['armor'][1], 2) : enemy['armor']
+    }
+
     updateEnemyBattlestats()
 
     document.getElementById("enemy-name").textContent = enemy['name'] || enemyData[enemyName]['name']
@@ -2887,48 +3156,116 @@ function changeEnergy(amount) {
     if (craftStatus['recipe']) {updateArrival("craft")}
 }
 
-let weather = "clear"
-let weatherStartTime = time
+let weather = {"default": {
+    "weather": "clear",
+    "time": time,
+    "startTime": time
+}}
+const regionWeathers = {
+    "searidge": "searidge"
+}
+
+function getWeather() {
+    return weather[regionWeathers[region] ?? "default"]?.['weather']
+}
+
+function getWeatherStartTime() {
+    return weather[regionWeathers[region] ?? "default"]?.['startTime']
+}
+
 const weatherData = {
-    "clear": {
-        "changes": {
-            "sunny": {"chance": 40, "check": function() {return ["morning", "afternoon"].includes(getTimeName())}},
-            "foggy": {"chance": function() {return getTimeName() === "night" ? 30 : 8}},
-            "overcast": {"chance": 15},
-            "noChange": {"chance": 10000}
+    "default": {
+        "clear": {
+            "changes": {
+                "sunny": {"chance": 40, "check": function() {return ["morning", "afternoon"].includes(getTimeName())}},
+                "foggy": {"chance": function() {return getTimeName() === "night" ? 30 : 8}},
+                "overcast": {"chance": 15},
+                "noChange": {"chance": 10000}
+            },
+            "minTime": 30
         },
-        "minTime": 30
+        "sunny": {
+            "changes": {
+                "clear": {"chance": 40},
+                "noChange": {"chance": 10000}
+            },
+            "minTime": 30,
+            "terminate": function() {return !["morning", "afternoon"].includes(getTimeName())}
+        },
+        "foggy": {
+            "changes": {
+                "clear": {"chance": 100},
+                "noChange": {"chance": 10000}
+            },
+            "minTime": 20
+        },
+        "overcast": {
+            "changes": {
+                "clear": {"chance": 100},
+                "rain": {"chance": 200},
+                "noChange": {"chance": 10000}
+            },
+            "minTime": 5
+        },
+        "rain": {
+            "changes": {
+                "clear": {"chance": 100},
+                "overcast": {"chance": 25},
+                "noChange": {"chance": 10000}
+            },
+            "minTime": 10
+        }
     },
-    "sunny": {
-        "changes": {
-            "clear": {"chance": 40},
-            "noChange": {"chance": 10000}
+    "searidge": {
+        "clear": {
+            "changes": {
+                "foggy": {"chance": function() {return getTimeName() === "night" ? 50 : 12}},
+                "overcast": {"chance": 50},
+                "windy": {"chance": 50},
+                "noChange": {"chance": 10000}
+            },
+            "minTime": 30
         },
-        "minTime": 30,
-        "terminate": function() {return !["morning", "afternoon"].includes(getTimeName())}
-    },
-    "foggy": {
-        "changes": {
-            "clear": {"chance": 100},
-            "noChange": {"chance": 10000}
+        "foggy": {
+            "changes": {
+                "clear": {"chance": 100},
+                "noChange": {"chance": 10000}
+            },
+            "minTime": 20
         },
-        "minTime": 20
-    },
-    "overcast": {
-        "changes": {
-            "clear": {"chance": 100},
-            "rain": {"chance": 200},
-            "noChange": {"chance": 10000}
+        "overcast": {
+            "changes": {
+                "clear": {"chance": 100},
+                "rain": {"chance": 250},
+                "noChange": {"chance": 10000}
+            },
+            "minTime": 5
         },
-        "minTime": 5
-    },
-    "rain": {
-        "changes": {
-            "clear": {"chance": 100},
-            "overcast": {"chance": 25},
-            "noChange": {"chance": 10000}
+        "rain": {
+            "changes": {
+                "clear": {"chance": 75},
+                "overcast": {"chance": 20},
+                "heavyRain": {"chance": 30},
+                "noChange": {"chance": 10000}
+            },
+            "minTime": 20
         },
-        "minTime": 10
+        "heavyRain": {
+            "changes": {
+                "overcast": {"chance": 80},
+                "rain": {"chance": 50},
+                "noChange": {"chance": 10000}
+            },
+            "minTime": 30
+        },
+        "windy": {
+            "changes": {
+                "clear": {"chance": 100},
+                "overcast": {"chance": 20},
+                "noChange": {"chance": 10000}
+            },
+            "minTime": 20
+        }
     }
 }
 const weatherAppearance = {
@@ -2936,7 +3273,9 @@ const weatherAppearance = {
     "sunny": {"name": "Sunny", "color": "#ffcc00"},
     "foggy": {"name": "Foggy", "color": "#777777", "tooltip": "Speed is reduced by 25%"},
     "overcast": {"name": "Overcast", "color": "#7777aa"},
-    "rain": {"name": "Rain", "color": "#5555ff"}
+    "rain": {"name": "Rain", "color": "#5555ff"},
+    "heavyRain": {"name": "Heavy Rain", "color": "#4444bb"},
+    "windy": {"name": "Windy", "color": "#dddddd", "tooltip": "Dexterity is reduced by 25%"}
 }
 
 function processWeatherWeights(changes, multi=1) {
@@ -2985,9 +3324,7 @@ function getRandomWeather(changes, multi=1) {
     return "noChange"
 }
 
-function changeWeather(newWeather) {
-    weather = newWeather
-    weatherStartTime = time
+function updateWeatherElement(newWeather) {
     const weatherElem = document.getElementById("weather")
     weatherElem.textContent = weatherAppearance[newWeather]['name']
     weatherElem.style.color = weatherAppearance[newWeather]['color']
@@ -3001,11 +3338,25 @@ function changeWeather(newWeather) {
     }
 }
 
+function changeWeather(newWeather) {
+    weather[regionWeathers[region] ?? "default"]['weather'] = newWeather
+    weather[regionWeathers[region] ?? "default"]['startTime'] = time
+    updateWeatherElement(newWeather)
+}
+
 function updateWeather(multi=1) {
-    const weatherState = weatherData[weather]
+    if (!getWeather()) {
+        weather[regionWeathers[region] ?? "default"] = {
+            "weather": "clear",
+            "time": time,
+            "startTime": time
+        }
+    }
+    const weatherState = weatherData[regionWeathers[region] ?? "default"][getWeather()]
+    weather[regionWeathers[region] ?? "default"]['time'] = time
     if (weatherState['terminate'] && weatherState['terminate']()) {
         changeWeather(getRandomWeather(weatherState['changes'], 0))
-    } else if (time - weatherStartTime >= weatherState['minTime']) {
+    } else if (time - getWeatherStartTime() >= weatherState['minTime']) {
         const newWeather = getRandomWeather(weatherState['changes'], multi)
         if (newWeather !== "noChange") {
             changeWeather(newWeather)
@@ -3046,9 +3397,15 @@ function changeTime(amount) {
         delete checks['arenaParticipated']
     }
     if (sceneProperties[currentScene]) {
-        if (sceneProperties[currentScene].includes("outdoors") && weather === "rain") {
-            if (!effects['wet'] || effects['wet']['end'] - time < 60) {
-                changeEffect("wet", 5)
+        if (sceneProperties[currentScene].includes("outdoors")) {
+            if (getWeather() === "rain") {
+                if (!effects['wet'] || effects['wet']['end'] - time < 60) {
+                    changeEffect("wet", 5)
+                }
+            } else if (getWeather() === "heavyRain") {
+                if (!effects['wet'] || effects['wet']['end'] - time < 120) {
+                    changeEffect("wet", 10)
+                }
             }
         }
     }
@@ -3080,6 +3437,10 @@ function getTimeName() {
     else if (timeOffset < 1260) {return "evening"} // 18:00 - 21:59
     else if (timeOffset < 1440) {return "night"} // 22:00 - 23:59
     else {return "???"}
+}
+
+function getMinutesInDay(timeCalc=time) {
+    return timeCalc % 1440
 }
 
 function createEffectElement(effect, type="player") {
@@ -3242,7 +3603,11 @@ function calcStatModifier(stat=null) {
         multi *= energy / 70 + 0.5
     }
     if (stat === "spd") {
-        if (weather === "foggy") {multi *= 0.75}
+        if (getWeather() === "foggy") {multi *= 0.75}
+    }
+
+    if (stat === "dex") {
+        if (getWeather() === "windy") {multi *= 0.75}
     }
     return multi
 }
@@ -3272,7 +3637,11 @@ function getStatModifierInfo(stat=null) {
         data['negative'].push({"source": "Energy", "change": energy / 70 + 0.5})
     }
     if (stat === "spd") {
-        if (weather === "foggy") {data['negative'].push({"source": "Foggy Weather", "change": 0.75})}
+        if (getWeather() === "foggy") {data['negative'].push({"source": "Foggy Weather", "change": 0.75})}
+    }
+
+    if (stat === "dex") {
+        if (getWeather() === "windy") {data['negative'].push({"source": "Windy Weather", "change": 0.75})}
     }
     return data
 }
@@ -3296,7 +3665,11 @@ function getStatModifierBreakdown(stat) {
 function calcEnemyStatDebuff(stat=null) {
     let multi = 1
     if (stat === "spd") {
-        if (weather === "foggy") {multi *= 0.75}
+        if (getWeather() === "foggy") {multi *= 0.75}
+    }
+
+    if (stat === "dex") {
+        if (getWeather() === "windy") {multi *= 0.75}
     }
 
     if (combatStatus['statModifiers'] && combatStatus['statModifiers'][stat]) {
@@ -3325,6 +3698,10 @@ function changeHealth(amount) {
         playTransition()
         if (region === "forest" || region === "underground") {
             sceneManager("huntersGuildHeal")
+        } else if (region === "jervisBoat") {
+            sceneManager("jervisBoatDeath")
+        } else if (region === "searidge") {
+            sceneManager("searidgeHospital")
         } else {
             sceneManager("sleep")
         }
@@ -3515,6 +3892,9 @@ function giveQuest(questName, complete=false) {
         checkCompletion(questName)
     } else {
         delete quests[questName]
+        if (metQuests[questName]) {
+            delete metQuests[questName]
+        }
         if (!completedQuests.includes(questName)) {
             insertLog(`Completed Quest: ${colorGen("#ffff00", `"${questData[questName]['name']}"`)}`)
             if (questData[questName]['repeatable'] === false) {
@@ -3681,17 +4061,21 @@ function getDamageBreakdown() {
 
     let weaponClassDamage = 0
     let damageMitigated = 0
+    let armorMitigated
     if (combatStatus['enemy']) {
         const weaponClass = equipment['weapon'] ? itemData[equipment['weapon'][0]]['subclass'] : "unarmed"
         if (enemyData[combatStatus['enemy']]['damageModifiers'] && enemyData[combatStatus['enemy']]['damageModifiers'][weaponClass]) {
             weaponClassDamage = afterDamage * (enemyData[combatStatus['enemy']]['damageModifiers'][weaponClass] - 1)
         }
         damageMitigated = (afterDamage + weaponClassDamage) * calcDamageMitigation(effectiveStats['str'], enemyEffectiveStats['def'])
+        if (combatStatus['armor']) {
+            armorMitigated = (afterDamage + weaponClassDamage) * (1 - calcDamageMitigation(effectiveStats['str'], enemyEffectiveStats['def'])) * calcArmorMitigation(afterDamage, combatStatus['armor'])
+        }
     }
 
     let finalDamage = afterDamage + weaponClassDamage
     if (combatStatus['enemy']) {
-        finalDamage *= (1 - calcDamageMitigation(effectiveStats['str'], enemyEffectiveStats['def']))
+        finalDamage *= (1 - calcDamageMitigation(effectiveStats['str'], enemyEffectiveStats['def'])) * (1 - calcArmorMitigation(afterDamage, combatStatus['armor'] ?? 0))
     }
 
     output = []
@@ -3702,6 +4086,7 @@ function getDamageBreakdown() {
     if (combatStatus['enemy']) {output.push("")}
     if (weaponClassDamage) {output.push(`Weapon Class: ${colorGen(weaponClassDamage < 0 ? "#ff0000" : "#00ff00", `${weaponClassDamage > 0 ? "+" : ""}${formatNumber(weaponClassDamage)}`)}`)}
     if (damageMitigated) {output.push(`Damage Mitigation: ${colorGen("#ff0000", `-${formatNumber(damageMitigated)}`)}`)}
+    if (armorMitigated) {output.push(`Armor: ${colorGen("#ff0000", `-${formatNumber(armorMitigated)}`)}`)}
     output.push(`Total: ${colorGen("#ffff00", formatNumber(finalDamage))}`)
 
     return output.join("\n")
@@ -4278,6 +4663,35 @@ function getHuntingSpeed() {
     return 1 + (0.05 * getSkillLevel("hunting")) * calcEnergyModifier(false, true)
 }
 
+const  fishData = {
+    "beachDockFishing": {
+        "difficulty": [20, 60],
+        "drops": {
+            "rawGuppy": {"weight": 10},
+            "rawAnchovy": {"weight": 9},
+            "rawSardine": {"weight": 8}
+        }
+    },
+    "searidgeDockFishing": {
+        "difficulty": [20, 60],
+        "drops": {
+            "rawGuppy": {"weight": 10},
+            "rawAnchovy": {"weight": 9},
+            "rawSardine": {"weight": 8}
+        }
+    }
+}
+
+function getFishingSpeed() {
+    let multi = 1
+    if (equipment['tool'] !== null && itemData[equipment['tool'][0]]['subclass'] === "fishingRod") {
+        if (itemData[equipment['tool'][0]]['equipment']['efficiency']) {
+            multi = itemData[equipment['tool'][0]]['equipment']['efficiency']
+        }
+    }
+    return (1 + (0.05 * getSkillLevel("fishing"))) * multi * calcEnergyModifier(false, true)
+}
+
 function getEquipmentStats(type) {
     if (equipment[type]) {
         return inventoryNonStackable[equipment[type][1]]
@@ -4292,7 +4706,7 @@ function changeTitleXp(selectedTitle, amount) {
     if (amount > 0) {
         for (const title of Object.keys(titleScores)) {
             if (title !== selectedTitle) {
-                titleScores[title] *= 0.9999
+                titleScores[title] *= 0.9999 ** amount
             }
         }
     }
@@ -4379,8 +4793,53 @@ const onDeathFunctions = new Map([
     ["townGatesNorthProveWrong", function() {
         checks['townLeavePerms'] = true
         processText(`"Actually, nevermind, we were wrong about that. You can pass through now."\n\n{Next|townGatesNorth}`)
+    }],
+    ["forestLayer3Death", function() {
+        checks['forestLayer3EnemiesRemaining'] = (checks['forestLayer3EnemiesRemaining'] ?? 150) - 1
+        processText(`You are clearing the enemies blocking the pathway in the forest.\n${checks['forestLayer3EnemiesRemaining'] || 150} enemies remain${processingGen()}\n\n{![stop.png]Stop|forestLayer3|0|endFight}`)
+        if (checks['forestLayer3EnemiesRemaining'] === 0) {
+            prependText = "You have finished clearing the enemies.\n\n"
+            playTransition()
+            sceneManager("forestLayer3")
+        }
+    }],
+    ["searidgeFarmBarnDeath", function() {
+        checks['searidgeBarnCrabsRemaining'] = (checks['searidgeBarnCrabsRemaining'] ?? 100) - 1
+        processText(`You are clearing the crabs in the barn.\n${checks['searidgeBarnCrabsRemaining'] || 100} enemies remain${processingGen()}\n\n{![stop.png]Stop|searidgeFarm|0|endFight}`)
+        changeQuestProgress("checks", "searidgeBarnCrabsRemaining")
+
+        if (checks['searidgeBarnCrabsRemaining'] === 0) {
+            prependText = "You have finished clearing the crabs.\n\n"
+            playTransition()
+            sceneManager("searidgeFarm")
+        }
     }]
 ])
+
+function fishingTickHandler() {
+    if (equipment['tool'] !== null && itemData[equipment['tool'][0]]['subclass'] === "fishingRod") {
+        if (checks['currentBait'] && inventory[checks['currentBait']] > 0) {
+            changePrependText(`You are fishing. You are using "${itemData[checks['currentBait']]['name']}" as bait${processingGen()}`)
+            startProcess("fish", randomRange(fishData[currentScene]['difficulty'][0], fishData[currentScene]['difficulty'][1], 0))
+            processStatus['completed'] += getFishingSpeed()
+
+            if (processStatus['completed'] >= processStatus['goal']) {
+                changeEquipmentDurability("tool", -1)
+                changeTitleXp("fisher", processStatus['goal'])
+                changeSkill("fishing", processStatus['goal'])
+                
+                changeInventory(getRandomItem(Object.fromEntries(Object.entries(fishData[currentScene]['drops']).map(([id, data]) => [id, data['weight']]))), 1) // Planned to add changed weights and checks here
+                changeInventory(checks['currentBait'], -1)
+
+                startProcess("fish", randomRange(fishData[currentScene]['difficulty'][0], fishData[currentScene]['difficulty'][1], 0))
+            }
+        } else {
+            changePrependText("You need bait to fish.")
+        }
+    } else {
+        changePrependText("You need a fishing rod to fish.")
+    }
+}
 
 const sceneTicks = new Map([
     ["trainingGrounds_str", function() {
@@ -4556,6 +5015,121 @@ const sceneTicks = new Map([
         if (document.getElementById("furnace-contents")) {
             document.getElementById("furnace-contents").textContent = `Contents: ${Object.entries(smeltStatus['contents']).map(([item, amount]) => `\n- x${amount} ${itemData[item]['name']}`).join("")}`
         }
+    }],
+    ["forestLayer3Clear", function() {
+        if (combatStatus['enemy'] === null) {
+            const rng = Math.random()
+            if (rng < 0.3 && getTimeName() === "night") {generateEnemy("owl")}
+            else if (rng < 0.5) {generateEnemy("strayDog")}
+            else if (rng < 0.75) {generateEnemy("snake")}
+            else {generateEnemy("fox")}
+
+            combatStatus['onDeath'] = "forestLayer3Death"
+        }
+    }],
+    ["beachDock", function(amount) {
+        if (
+            (getMinutesInDay() >= 600 && getMinutesInDay(time - amount) < 600) ||
+            (getMinutesInDay() > 660 && getMinutesInDay(time - amount) <= 660) ||
+            (getMinutesInDay() >= 1200 && getMinutesInDay(time - amount) < 1200) ||
+            (getMinutesInDay() > 1260 && getMinutesInDay(time - amount) <= 1260)
+        ) {
+            playTransition()
+            sceneManager(currentScene)
+        }
+    }],
+    ["beachDockFishing", function() {
+        fishingTickHandler()
+    }],
+    ["jervisBoatDeck", function() {
+        if (document.getElementById("boat-arrival")) {
+            document.getElementById("boat-arrival").textContent = formatNumberTime(checks['jervisBoatData']['time'] * 60)
+        }
+    }],
+    ["jervisBoatSleep", function() {
+        changeTitleXp("sleeper", 1)
+        changeSkill("sleeping", 1)
+        changeEnergy(2 + getSkillLevel("sleeping") * 0.2)
+        if (noSleepTime >= 1440) {
+            noSleepTime = noSleepTime * 0.98
+        }
+        noSleepTime = Math.max(noSleepTime - 40, 0)
+    }], 
+    ["searidgeDock", function(amount) {
+        if (
+            (getMinutesInDay() >= 300 && getMinutesInDay(time - amount) < 300) ||
+            (getMinutesInDay() > 420 && getMinutesInDay(time - amount) <= 420) ||
+            (getMinutesInDay() >= 780 && getMinutesInDay(time - amount) < 780) ||
+            (getMinutesInDay() > 1020 && getMinutesInDay(time - amount) <= 1020)
+        ) {
+            playTransition()
+            sceneManager(currentScene)
+        }
+    }],
+    ["searidgeDockFishing", function() {
+        fishingTickHandler()
+    }],
+    ["searidgeHospital", function() {
+        changeHealth(Math.round(Math.max(calcMaxHp(xpToLevel(xp)) / 30, 2)))
+    }],
+    ["searidgeInnRoom", function() {
+        if (checks['searidgeInnStay'] < time) {
+            playTransition()
+            sceneManager("searidgeInnRoomInterrupt")
+        }
+    }],
+    ["searidgeInnRoomSleep", function() {
+        changeTitleXp("sleeper", 1)
+        changeSkill("sleeping", 1)
+        changeEnergy(2.5 + getSkillLevel("sleeping") * 0.2)
+        if (noSleepTime >= 1440) {
+            noSleepTime = noSleepTime * 0.98
+        }
+        noSleepTime = Math.max(noSleepTime - 40, 0)
+
+        if (checks['searidgeInnStay'] < time) {
+            playTransition()
+            sceneManager("searidgeInnRoomInterrupt")
+        }
+    }],
+    ["searidgeFarmBarn", function() {
+        if (combatStatus['enemy'] === null) {
+            generateEnemy("crab")
+            combatStatus['onDeath'] = "searidgeFarmBarnDeath"
+        }
+    }],
+    ["searidgeFarmWork", function() {
+        checks['searidgeFarmPay'] = (checks['searidgeFarmPay'] ?? 61) - 1
+        changeSkill("farming", 1)
+        if (checks['searidgeFarmPay'] <= 0) {
+            changeMoney(3 + getSkillLevel("farming") * 0.2)
+            checks['searidgeFarmPay'] = 60
+        }
+        if (document.getElementById("farm-time-remaining")) {
+            document.getElementById("farm-time-remaining").textContent = formatNumberTime((checks['searidgeFarmPay'] ?? 60) * 60)
+        }
+    }]
+])
+
+const regionTicks = new Map([
+    ["jervisBoat", function(time) {
+        if (!checks['jervisBoatData']) {
+            checks['jervisBoatData'] = {
+                "destination": "searidgeDock",
+                "time": 180
+            }
+        }
+
+        if (checks['jervisBoatData']['time'] <= 0) {
+            if (combatStatus['enemy']) {
+                checks['jervisBoatData']['dummyHealth'] = combatStatus['enemyHealth']
+                endFight()
+            }
+            playTransition()
+            sceneManager("jervisBoatDisembark")
+            return
+        }
+        checks['jervisBoatData']['time'] -= time
     }]
 ])
 
@@ -4567,9 +5141,13 @@ const effectFunctions = new Map([
         effects['poison']['properties']['dmg'] *= effects['poison']['properties']['change']
         insertLog(`You -> ${colorGen("#ff3333", formatNumber(effects['poison']['properties']['dmg'], "round"))} ${colorGen(effectData['poison']['color'], "(Poison)")}`, null, "combat")
         changeHealth(-effects['poison']['properties']['dmg'])
-        if (effects['poison']['properties']['dmg'] < 0.5) {
+        if (effects['poison'] && effects['poison']['properties']['dmg'] < 0.5) {
             changeEffect("poision", null)
         }
+    }],
+    ["foodPoisoning", function() {
+        changeHealth(-Math.max(2, calcMaxHp() / 100 * (1 - getSkillLevel("ironStomach") * 0.03)))
+        changeSkill("ironStomach", 1)
     }]
 ])
 
@@ -4622,8 +5200,9 @@ function processPlayerTurn() {
 
     const turnDmgMitigation = calcDamageMitigation(effectiveStats['str'], enemyEffectiveStats['def'])
     const turnHitChance = calcHitChance(effectiveStats['spd'], enemyEffectiveStats['dex'])
-    
-    const turnActualDmg = Math.round(turnDmg * (1 - turnDmgMitigation))
+    const turnArmorMitigation = combatStatus['armor'] ? calcArmorMitigation(turnDmg, combatStatus['armor']) : 0
+
+    const turnActualDmg = Math.round(turnDmg * (1 - turnDmgMitigation) * (1 - turnArmorMitigation))
     const oldEnemyHealth = combatStatus['enemyHealth']
     if (turnHitChance / 100 > Math.random()) {
         insertLog(`You -> ${colorGen("#ff3333", turnActualDmg)}${classDamageModifier > 1 ? ` ${colorGen("#ff9900", "(Weak)")}` : classDamageModifier < 1 ? ` ${colorGen("#00ff99", "(Resist)")}` : ""}`, null, "combat")
@@ -4689,6 +5268,7 @@ function processEnemyTurn() {
 
     if (enemyEffectiveStats['str'] > 0 && enemyEffectiveStats['spd'] > 0 && combatStatus['enemyEffects']['stun'] === undefined) {
         let turnDmg = getBaseDamage(enemyEffectiveStats['str']) * (Math.random() * 0.4 + 0.8)
+        if (combatStatus['damageMultiplier']) {turnDmg *= combatStatus['damageMultiplier']}
 
         const turnDmgMitigation = calcDamageMitigation(enemyEffectiveStats['str'], effectiveStats['def'])
         const turnHitChance = calcHitChance(enemyEffectiveStats['spd'], effectiveStats['dex'])
@@ -4902,7 +5482,10 @@ function tick() {
     }
 
     const handler = sceneTicks.get(currentScene)
-    if (handler) {handler()}
+    if (handler) {handler((!sceneProperties[currentScene] || !sceneProperties[currentScene].includes("sleep")) ? 1 : 10)}
+    
+    const regionHandler = regionTicks.get(region)
+    if (regionHandler) {regionHandler((!sceneProperties[currentScene] || !sceneProperties[currentScene].includes("sleep")) ? 1 : 10)}
 
     updateBattlestats()
     if (combatStatus['enemy'] !== null) {updateEnemyBattlestats()}
@@ -5283,17 +5866,23 @@ document.getElementById("inventory-table").addEventListener("click", function(e)
                 return
             }
             const deleteCount = itemId !== undefined ? 1 : Math.min(inventory[item], moveMulti)
+            if (itemId !== undefined) {
+                droppedItems['unstackable'][itemId] = inventoryNonStackable[itemId]
+            } else {
+                droppedItems['stackable'][item] = (droppedItems['stackable'][item] ?? 0) + deleteCount
+            }
             changeInventory(item, -deleteCount, itemId)
             if (itemLogStackData['type'] !== "discard" || itemLogStackData['item'] !== item) {
                 itemLogStackData = {"id": null, "item": null, "amount": null, "type": null}
             }
             itemLogStackData['amount'] += deleteCount
-            itemLogStackData['id'] = insertLog(`Discarded ${genItemLogText(item, itemLogStackData['amount'])}`, [itemData[item]['name'], itemData[item]['desc']], itemLogStackData['id'])
+            itemLogStackData['id'] = insertLog(`Discarded ${genItemLogText(item, itemLogStackData['amount'])}`, [itemData[item]['name'], itemData[item]['desc']], "discard", itemLogStackData['id'])
             itemLogStackData['type'] = "discard"
             itemLogStackData['item'] = item
 
             stats['itemsDeleted'] = (stats['itemsDeleted'] ?? 0) + deleteCount
             checkAchievement("wasteful")
+            generateActions()
         }
         return
     }
@@ -5631,6 +6220,34 @@ const actionData = {
                 changePrependText(`You need a pickaxe to mine.\n\n`)
             }
         }
+    },
+    "collectDropped": {
+        "name": "Collect Discarded Items",
+        "click": function() {
+            for (const [id, item] of Object.entries(droppedItems['unstackable'])) {
+                if (changeInventory(item['name'], 1, id, item)) {
+                    stats['itemsDeleted'] = (stats['itemsDeleted'] ?? 0) - 1
+                    delete droppedItems['unstackable'][id]
+                }
+            }
+
+            for (const [name, amount] of Object.entries(droppedItems['stackable'])) {
+                if (changeInventory(name, amount)) {
+                    stats['itemsDeleted'] = (stats['itemsDeleted'] ?? 0) - amount
+                    delete droppedItems['stackable'][name]
+                }
+            }
+
+            if (stats['itemsDeleted'] < 10) {
+                achievements.splice(achievements.indexOf("wasteful", 1))
+                const achievementParent = document.getElementById("achievement-wasteful")
+                if (achievementParent) {
+                    achievementParent.getElementsByClassName("achievement-title")[0].style.color = "#ff7700"
+                    achievementParent.getElementsByClassName("achievement-desc")[0].textContent = "No you can't do that"
+                }
+            }
+            generateActions()
+        }
     }
 }
 
@@ -5675,6 +6292,10 @@ function generateActions() {
         }
     }
 
+    if (Object.keys(droppedItems['stackable']).length > 0 || Object.keys(droppedItems['unstackable']).length > 0) {
+        actions.push("collectDropped")
+    }
+
     document.getElementById("center-bottom").replaceChildren()
     for (const action of actions) {
         const actionButton = document.createElement("button")
@@ -5682,14 +6303,19 @@ function generateActions() {
         actionButton.textContent = actionData[action]['name']
 
         actionButton.addEventListener("click", function() {
-            if (activeActions[action] === undefined) {
-                activeActions[action] = true
-                actionData[action]['enable']()
-                actionButton.classList.add("enabled")
-            } else {
-                delete activeActions[action]
-                actionData[action]['disable']()
-                actionButton.classList.remove("enabled")
+            if (actionData[action]['enable']) {
+                if (activeActions[action] === undefined) {
+                    activeActions[action] = true
+                    actionData[action]['enable']()
+                    actionButton.classList.add("enabled")
+                } else {
+                    delete activeActions[action]
+                    actionData[action]['disable']()
+                    actionButton.classList.remove("enabled")
+                }
+            }
+            if (actionData[action]['click']) {
+                actionData[action]['click']()
             }
         })
 
@@ -5775,6 +6401,7 @@ const sceneProperties = {
     "forestLayer2Clear": ["outdoors"],
     "forestMineEntrance": ["outdoors"],
     "forestLayer3": ["outdoors"],
+    "forestLayer3Clear": ["outdoors"],
     "forestMountainBase": ["outdoors"],
     "forestMountainMiddle": ["outdoors"],
     "forestMountainTop": ["outdoors"],
@@ -5790,7 +6417,33 @@ const sceneProperties = {
     "forestMountainFortressTrainingDummy": ["outdoors"],
     "forestMountainFortressDormitorySleep": ["sleep"],
     "forestBlacksmithTownGate": ["outdoors"],
-    "forestBlacksmithTownCenter": ["outdoors"]
+    "forestBlacksmithTownCenter": ["outdoors"],
+    "forestLayer4": ["outdoors"],
+    "beach": ["outdoors"],
+    "beachFisherman": ["outdoors"],
+    "beachFishermanQuestIntro": ["outdoors"],
+    "beachFishermanQuestComplete": ["outdoors"],
+    "beachFishermanBait": ["outdoors"],
+    "beachDock": ["outdoors"],
+    "beachDockFishing": ["outdoors"],
+    "beachDockFishingChooseBait": ["outdoors"],
+    "beachDockBoatEntry": ["outdoors"],
+    "jervisBoatBoard": ["outdoors"],
+    "jervisBoatDeck": ["outdoors"],
+    "jervisBoatSleep": ["sleep"],
+    "searidgeDock": ["outdoors"],
+    "searidgeDockFishing": ["outdoors"],
+    "searidgeDockFishingChooseBait": ["outdoors"],
+    "searidgeDockBoatEntry": ["outdoors"],
+    "jervisBoatBoardSearidge": ["outdoors"],
+    "searidgeNorth": ["outdoors"],
+    "searidgeCenter": ["outdoors"],
+    "searidgeInnRoomSleep": ["sleep"],
+    "searidgeFarmlands": ["outdoors"],
+    "searidgeFarm": ["outdoors"],
+    "searidgeFarmerChat": ["outdoors"],
+    "searidgeFarmerQuestCompletion": ["outdoors"],
+    "searidgeFarmWork": ["outdoors"]
 }
 
 const sceneRegions = {
@@ -5825,7 +6478,18 @@ const sceneRegions = {
     "forestGym": "forest",
     "forestLayer3": "forest",
     "forestMountain": "forest",
-    "forestMountainTop": "forest"
+    "forestMountainTop": "forest",
+    "forestLayer4": "forest",
+    "beach": "beach",
+    "beachFisherman": "beach",
+    "beachDock": "beach",
+    "jervisBoatDeck": "jervisBoat",
+    "searidgeDock": "searidge",
+    "searidgeNorth": "searidge",
+    "searidgeCenter": "searidge",
+    "searidgeHospital": "searidge",
+    "searidgeSouth": "searidge",
+    "searidgeFarmlands": "searidge"
 }
 
 class scenes {
@@ -6430,7 +7094,7 @@ class scenes {
         if (checks['forestLayer2EnemiesRemaining'] !== 0) {r += ` Some monsters are blocking the path ahead.\n\n{![sword.png]Clear path|forestLayer2Clear}`}
         r += `\n\n{![alley.png]Mine|forestMineEntrance}\n{![dumbbells.png]Forest Gym|forestGym}\n\n`
         if (checks['forestLayer2EnemiesRemaining'] === 0) {r += `{![arrow_right.png]Walk towards the center|forestLayer3|500(Forest Center)}\n`}
-        r += `{![arrow_left.png]Walk towards the exit|forestLayer1|500(Forest Entrance)}`
+        r += `{![arrow_left.png]Walk towards the entrance|forestLayer1|500(Forest Entrance)}`
         return r
     }
 
@@ -6530,7 +7194,16 @@ class scenes {
     }
 
     static forestLayer3() {
-        return `You are standing in the center of the forest. You can see a mountain in the distance and can hear waves splashing ahead.\n\n{![mountain.png]Mountain|forestMountainBase}\n{![anvil.png]Blacksmith Town|forestBlacksmithTownGate}\n\n{![arrow_left.png]Walk towards the exit|forestLayer2|500(Forest Entrance)}`
+        let r = `You are standing in the center of the forest. You can see a mountain in the distance and can hear waves splashing ahead.`
+        if (checks['forestLayer3EnemiesRemaining'] !== 0) {r += ` Some monsters are blocking the path ahead.\n\n{![sword.png]Clear path|forestLayer3Clear}`}
+        r += `\n\n{![mountain.png]Mountain|forestMountainBase}\n{![anvil.png]Blacksmith Town|forestBlacksmithTownGate}\n\n`
+        if (checks['forestLayer3EnemiesRemaining'] === 0) {r += `{![arrow_right.png]Walk further|forestLayer4|500(Forest Exit)}\n`}
+        r += `{![arrow_left.png]Walk towards the exit|forestLayer2|500(Forest Entrance)}`
+        return r
+    }
+
+    static forestLayer3Clear() {
+        return `You are clearing the enemies blocking the pathway in the forest.\n${checks['forestLayer3EnemiesRemaining'] || 150} enemies remain${processingGen()}\n\n{![stop.png]Stop|forestLayer3|0|endFight}`
     }
 
     static forestMountainBase() {
@@ -6654,6 +7327,242 @@ class scenes {
         }
         r += `\n\n{![leave.png]Leave|forestBlacksmithTownCenter|0|leaveFurnace}`
         return r
+    }
+
+    static forestLayer4() {
+        return `You are standing at the exit of the forest. You can see the sea in the distance.\n\n{![beach.png]Beach|beach}\n{![arrow_left.png]Walk towards the entrance|forestLayer3|500(Forest Entrance)}`
+    }
+
+    static beach() {
+        return `You are standing on the shore of the beach. There's a man standing next to the sea.\n\n{![chat.png]Fisherman|beachFisherman}\n\n{![fish.png]Dock|beachDock}\n{![forest.png]Forest|forestLayer4}`
+    }
+
+    static beachFisherman() {
+        if (!checks['beachFisherman']) {
+            checks['beachFisherman'] = true
+            return `You watch the man cast a rod in to the sea. He sits down on his chair for a few minutes until a fish catches the bait, he then begins to reel it in.\n\nThe man proceeds to turn around to you, he has a slightly long white beard with various lures attached to his jacket.\n\n"Great catch ya think?" holding out the large fish he just caught.\n\n"Few people come to this beach, it gets a bit lonely at times. I've always wanted to teach another person about the art of fishing. Would you be interested?"\n\n{![tick.png]Yes|beachFishermanQuestIntro}\n{![cross.png]Maybe Later|beach}`
+        } else {
+            let r = `You wait for the fisherman to finish fishing.`
+            if (!quests['fishingRod'] && !completedQuests.includes("fishingRod")) {r += `\n\n{![fishing_rod.png]Learn Fishing|beachFishermanQuestIntro}`}
+            if (quests['fishingRod']) {r += `\n\n{![poster.png]Complete Quest|beachFishermanQuestComplete}`}
+            if (completedQuests.includes("fishingRod")) {r += `\n\n{![fish.png]Buy Bait|beachFishermanBait}`}
+            r += `\n\n{![leave.png]Leave|beach}`
+            return r
+        }
+    }
+
+    static beachFishermanQuestIntro() {
+        giveQuest("fishingRod")
+        return `"Ay, alright. First you're going to need a fishing rod. I don't have any spare ones but I can craft you a basic one if you give me 2 pieces of wood.\n\n{![leave.png]Leave|beach}`
+    }
+
+    static beachFishermanQuestComplete() {
+        if (!metQuests['fishingRod']) {
+            return `"You don't seem to have the required materials"\n\n{![leave.png]Leave|beachFisherman}`
+        } else {
+            giveQuest("fishingRod", true)
+            discoverRecipe("basicFishingRod")
+            changeInventory("basicFishingRod", 1, null, null, {"ignoreWeightLimit": true})
+            changeInventory("basicBait", 5, null, null, {"ignoreWeightLimit": true})
+            return `"Just give me a few mins, this shouldn't take too long."\n\nYou patiently watch the fisherman make your rod.\n\n"Done! Should be mostly self explanatory, just attach some bait, cast the rod in to the water and reel it in when you feel a fish has bitten. If you need any more bait, you know where I am."\n\n{![leave.png]Leave|beachFisherman}`
+        }
+    }
+
+    static beachFishermanBait() {
+        return `"How many do ya want?"\n\n{Buy 1 ($1)|beachFisherman|0|beachFishermanBuyBait(1)}\n{Buy 5 ($5)|beachFisherman|0|beachFishermanBuyBait(5)}\n{Buy 10 ($10)|beachFisherman|0|beachFishermanBuyBait(10)}\n{Buy 25 ($25)|beachFisherman|0|beachFishermanBuyBait(25)}\n{Buy 100 ($100)|beachFisherman|0|beachFishermanBuyBait(100)}\n\n{![leave.png]Leave|beachFisherman}`
+    }
+
+    static beachDock() {
+        let r = `You are standing on the dock of the beach. You can go fishing here. There's a sign that states: "Boat arrival times: 10:00, 20:00".\n`
+        if (completedQuests.includes("fishingRod")) {r += `\n{![fish.png]Go fishing|beachDockFishing}`}
+        if ((getMinutesInDay() >= 600 && getMinutesInDay() <= 660) || (getMinutesInDay() >= 1200 && getMinutesInDay() <= 1260)) {r += `\n{![boat.png]Boat|beachDockBoatEntry}`}
+        r += `\n\n{![leave.png]Leave|beach}`
+        return r
+    }
+
+    static beachDockFishing() {
+        if (equipment['tool'] !== null && itemData[equipment['tool'][0]]['subclass'] === "fishingRod") {
+            if (checks['currentBait'] && inventory[checks['currentBait']] > 0) {
+                prependText = `You are fishing. You are using "${itemData[checks['currentBait']]['name']}" as bait${processingGen()}`
+            } else {
+                prependText = "You need bait to fish."
+            }
+        } else {
+            prependText = "You need a fishing rod to fish."
+        }
+        return `\n\n{![fish.png]Choose bait|beachDockFishingChooseBait}\n\n{![leave.png]Leave|beachDock}`
+    }
+
+    static beachDockFishingChooseBait() {
+        let r = "Choose a bait to use:\n"
+        if (inventory['basicBait']) {r += `{Basic Bait|beachDockFishing|0|chooseBait(basicBait)}\n`}
+        r += `\n{![leave.png]Return|beachDockFishing}`
+        return r
+    }
+
+    static beachDockBoatEntry() {
+        if (!checks['jervisIntro']) {
+            checks['jervisIntro'] = true
+            return `You stand in front of the large sailboat that just arrived. A young woman walks on to the dock. She has long blonde hair and is wearing a sailor beret.\n\n"Nice to meet you. I'm Jervis, the captain of this ship.\n\nI can take you to the island in the distance known as Searidge for a small fee of ${colorGen("#cccc55", "$20")}. Coming back here is free.\n\nMy boat also includes a room for you to stay in which includes a bed and a training dummy, getting there only takes around 3 hours.\n\nMy boat may not be the best but I'm considered pretty lucky as I've never lost a customer so far!\n\nYou'll also want to bring extra money with you to rent lodging and go shopping."\n\n{![dollar.png]Pay ($20)|noChange|0|beachDockPayFee}\n{![leave.png]Leave|beachDock}`
+        } else {
+            return `You stand in front of the large sailboat that just arrived. Jervis greets you, "Hello again! Ready to go?"\n\n{![dollar.png]Pay ($20)|noChange|0|beachDockPayFee}\n{![leave.png]Leave|beachDock}`
+        }
+    }
+
+    static jervisBoatBoard() {
+        return `"Excellent, come on!"\n\nYou then proceed to board the boat.\n\n{![enter.png]Enter|jervisBoatDeck|0|boardJervisBoat(searidgeDock)}`
+    }
+
+    static jervisBoatDeck() {
+        return `You are on the deck of the boat. You can access your room from here. You'll be arriving in ${colorGen("var(--center-top-color)", formatNumberTime(checks['jervisBoatData']['time'] * 60), "boat-arrival")}.\n\n{![enter.png]Room|jervisBoatRoom}`
+    }
+
+    static jervisBoatRoom() {
+        return `You are in your room on the boat. There's a bed and training dummy here.\n\n{![bed.png]Sleep|jervisBoatSleep}\n{![training_dummy.png]Training Dummy|jervisBoatTrainingDummy}\n\n{![leave.png]Leave|jervisBoatDeck}`
+    }
+
+    static jervisBoatSleep() {
+        stats['timeAwake'] = 0
+        return `You are currently sleeping. Time passes faster${processingGen()}\n\n{![leave.png]Get up|jervisBoatRoom}`
+    }
+
+    static jervisBoatTrainingDummy() {
+        if (checks['jervisBoatData']['dummyHealth'] !== 0) {
+            generateEnemy("obsidianDummy", {
+                "health": checks['jervisBoatData']['dummyHealth'] ?? 500_000,
+                "maxHealth": 500_000,
+                "str": 0,
+                "def": 100,
+                "spd": 0,
+                "dex": 0
+            })
+            return `You are practicing fighting against a training dummy${processingGen()}\n\n{![stop.png]Stop|jervisBoatRoom|0|jervisBoatEndTrainingDummy}`
+        } else {
+            return `The dummy is broken...\n\n{![leave.png]Leave|jervisBoatRoom}`
+        }
+    }
+
+    static jervisBoatDeath() {
+        return `"Hey! Don't die here, you're gonna ruin my perfect streak!"\n\n{Get up|jervisBoatDeck}`
+    }
+
+    static jervisBoatDisembark() {
+        let r = `Jervis${["jervisBoatRoom", "jervisBoatSleep", "jervisBoatTrainingDummy"].includes(currentScene) ? " runs in to your room and" : " "} exclaims: "We're here!"${["jervisBoatRoom", "jervisBoatSleep", "jervisBoatTrainingDummy"].includes(currentScene) && checks['jervisBoatData']['dummyHealth'] === 0 ? `\n\n"Oh you actually broke the dummy? Never seen anyone do that before. No matter, I'll get another one."` : ""}\n\nYou bid farewell to Jervis and walk on the dock.\n\n{![leave.png]Leave|${checks['jervisBoatData']['destination']}}`
+        delete checks['jervisBoatData']
+        return r
+    }
+
+    static searidgeDock() {
+        let r = `You are standing on the dock of Searidge. It's a small isolated island in the middle of the Sea. There's a sign that states: "Boat availability times: 5:00-7:00, 13:00-17:00".\n\n{![fish.png]Go fishing|searidgeDockFishing}`
+        if ((getMinutesInDay() >= 300 && getMinutesInDay() <= 420) || (getMinutesInDay() >= 780 && getMinutesInDay() <= 1020)) {r += `\n{![boat.png]Boat|searidgeDockBoatEntry}`}
+        r += "\n\n{![leave.png]Leave|searidgeNorth}"
+        return r
+    }
+
+    static searidgeDockFishing() {
+        if (equipment['tool'] !== null && itemData[equipment['tool'][0]]['subclass'] === "fishingRod") {
+            if (checks['currentBait'] && inventory[checks['currentBait']] > 0) {
+                prependText = `You are fishing. You are using "${itemData[checks['currentBait']]['name']}" as bait${processingGen()}`
+            } else {
+                prependText = "You need bait to fish."
+            }
+        } else {
+            prependText = "You need a fishing rod to fish."
+        }
+        return `\n\n{![fish.png]Choose bait|searidgeDockFishingChooseBait}\n\n{![leave.png]Leave|searidgeDock}`
+    }
+
+    static searidgeDockFishingChooseBait() {
+        let r = "Choose a bait to use:\n"
+        if (inventory['basicBait']) {r += `{Basic Bait|searidgeDockFishing|0|chooseBait(basicBait)}\n`}
+        r += `\n{![leave.png]Return|searidgeDockFishing}`
+        return r
+    }
+
+    static searidgeDockBoatEntry() {
+        return `You stand in front of the large sailboat that just arrived. Jervis greets you, "Hello again! Ready to go?"\n\n{![tick.png]Yes|jervisBoatBoardSearidge}\n{![leave.png]Leave|searidgeDock}`
+    }
+
+    static jervisBoatBoardSearidge() {
+        return `"Excellent, Come on!"\n\nYou then proceed to board the boat.\n\n{![enter.png]Enter|jervisBoatDeck|0|boardJervisBoat(beachDock)}`
+    }
+
+    static searidgeNorth() {
+        return `You are at the north of Searidge, the vicinities mostly contain fishers and fishing shops.\n\n{![fishing_rod.png]Fishing Shop|searidgeFishingShop}\n\n{![fish.png]Searidge Center|searidgeCenter|250}\n{![fish.png]Dock|searidgeDock}`
+    }
+
+    static searidgeFishingShop() {
+        return `"Good day, I sell various fishing equipment, I can also buy raw or cooked fishes off you."\n\n{![leave.png]Leave|searidgeNorth}`
+    }
+
+    static searidgeCenter() {
+        return `You are at the center of Searidge. Despite being the center of the town, there aren't as many people walking around unlike your hometown.\n\n{![hospital.png]Hospital|searidgeHospital}\n\n{![arrow_down.png]Searidge South|searidgeSouth|250}\n{![barn.png]Searidge Farmlands|searidgeFarmlands|250}\n{![arrow_up.png]Searidge North|searidgeNorth|250}`
+    }
+
+    static searidgeHospital() {
+        if (health < calcMaxHp()) {
+            return `You are getting healed by a doctor${processingGen()}\n\n{![leave.png]Leave|searidgeCenter}`
+        } else {
+            return `You are already at maximum health.\n\n{![leave.png]Leave|searidgeCenter}`
+        }
+    }
+
+    static searidgeSouth() {
+        return `You are at the south of Searidge. There's an inn nearby.\n\n{![enter.png]Inn|searidgeInn}\n\n{![fish.png]Searidge Center|searidgeCenter|250}`
+    }
+
+    static searidgeInn() {
+        return `You are inside the Searidge Inn, an employee greets you. You can rent a place to stay here.\n\n${checks['searidgeInnStay'] >= time ? `You have ${colorGen("var(--center-top-color)", `${Math.ceil((checks['searidgeInnStay'] - time) / 1440)} Day${Math.ceil((checks['searidgeInnStay'] - time) / 1440) === 1 ? "" : "s"} remaining\n\n{![enter.png]Room|searidgeInnRoom}\n`)}` : ""}{![chat.png]Receptionist|searidgeInnReceptionist}\n\n{![leave.png]Leave|searidgeSouth}`
+    }
+
+    static searidgeInnReceptionist() {
+        return `"Welcome to the Searidge Inn, we can offer you a place to stay for the cheap price of ${colorGen("var(--money)", "$10")} per day. You can pay up to 7 days upfront."\n\n${(checks['searidgeInnStay'] ?? 0) < time ? `{![dollar.png]Book|searidgeInnBook}` : "You already have a room."}\n\n{![leave.png]Leave|searidgeInn}`
+    }
+
+    static searidgeInnBook() {
+        return `"Great, how many days will you be staying for?"\n\n{1 Day|searidgeInnReceptionist|0|searidgeInnBook(1)}\n{3 Days|searidgeInnReceptionist|0|searidgeInnBook(3)}\n{7 Days|searidgeInnReceptionist|0|searidgeInnBook(7)}\n\n{![leave.png]Leave|searidgeInnReceptionist}`
+    }
+
+    static searidgeInnRoom() {
+        return `You are inside your room in the Searidge Inn. You can sleep here.\n\n{![bed.png]Sleep|searidgeInnRoomSleep}\n\n{![leave.png]Leave|searidgeInn}`
+    }
+
+    static searidgeInnRoomSleep() {
+        stats['timeAwake'] = 0
+        return `You are currently sleeping, the bed is pretty comfortable. Time passes faster${processingGen()}\n\n{![leave.png]Get up|searidgeInnRoom}`
+    }
+
+    static searidgeInnRoomInterrupt() {
+        return `The receptionist knocks on your door and says: "Good ${getTimeName().replace("night", "evening")}, your stay has ended. If you wish to book again, talk to me at the reception desk."\n\n{![leave.png]Leave|searidgeInn}`
+    }
+
+    static searidgeFarmlands() {
+        return `You are at the east of Searidge. There is a small farm nearby.\n\n{![barn.png]Farm|searidgeFarm}\n\n{![fish.png]Searidge Center|searidgeCenter|250}`
+    }
+
+    static searidgeFarm() {
+        return `You are at the farm. There is a small barn and field nearby. There's also a farmer sitting on a wooden bench.\n\n{![chat.png]Farmer|searidgeFarmerChat}${quests['searidgeFarmer1'] ? `\n{![barn.png]Barn|searidgeFarmBarn}` : ""}${checks['searidgeFarmerIntro'] ? "\n{![dollar.png]Work|searidgeFarmWork}" : ""}\n\n{![leave.png]Leave|searidgeFarmlands}`
+    }
+
+    static searidgeFarmerChat() {
+        checks['searidgeFarmerIntro'] = true
+        return `Greetings, I'm the owner of this small farm, the only farm in Searidge.\n\nIf you're interested in helping, I can provide you a base wage of ${colorGen("var(--money)", "$3")} per hour for tending to the crops.${!completedQuests.includes("searidgeFarmer1") ? "\n\nI've also had an issue with quite a few crabs invading my barn. I can pay you quite handsomely if you're able to sort that out." : ""}"${!quests['searidgeFarmer1'] && !completedQuests.includes("searidgeFarmer1") ? `\n\n{![poster.png]Help with barn|searidgeFarm|0|searidgeFarmerQuestCrab}` : ""}${metQuests['searidgeFarmer1'] ? "\n\n{![poster.png]Quest Completion|searidgeFarmerQuestCompletion}" : ""}\n\n{![leave.png]Leave|searidgeFarm}`
+    }
+
+    static searidgeFarmBarn() {
+        return `You are clearing the crabs in the barn.\n${checks['searidgeBarnCrabsRemaining'] || 100} enemies remain${processingGen()}\n\n{![stop.png]Stop|searidgeFarm|0|endFight}`
+    }
+
+    static searidgeFarmerQuestCompletion() {
+        if (metQuests['searidgeFarmer1']) {
+            giveQuest("searidgeFarmer1", true)
+            changeMoney(100)
+        }
+        return `"Thank you very much for the help, I have paid you accordingly."\n\n{![leave.png]Leave|searidgeFarmerChat}`
+    }
+
+    static searidgeFarmWork() {
+        return `You are tending to the crops${processingGen()}\nYour next payment will be in ${colorGen("var(--center-top-color)", formatNumberTime((checks['searidgeFarmPay'] ?? 60) * 60), "farm-time-remaining")}.\n\n{![stop.png]Stop|searidgeFarm}`
     }
 }
 
@@ -6860,6 +7769,65 @@ class sceneFunctions {
         removeInventoryPrices()
         smeltStatus['timestamp'] = time
     }
+
+    static chooseBait(option) {
+        if (inventory[option]) {
+            checks['currentBait'] = option
+        }
+    }
+
+    static beachFishermanBuyBait(amount) {
+        amount = Number(amount)
+        if (money >= amount) {
+            if (changeInventory("basicBait", amount)) {
+                changeMoney(-amount)
+                prependText = `You bought x${amount} basic bait.\n\n`
+            }
+        } else {
+            prependText = "You do not have enough money to buy this.\n\n"
+        }
+    }
+
+    static beachDockPayFee() {
+        if (money >= 20) {
+            changeMoney(-20)
+            playTransition()
+            sceneManager("jervisBoatBoard")
+        } else {
+            prependText = "You do not have enough money.\n\n"
+            playTransition()
+            sceneManager("beachDock")
+        }
+    }
+
+    static boardJervisBoat(destination) {
+        checks['jervisBoatData'] = {
+            "destination": destination,
+            "time": 180
+        }
+    }
+
+    static jervisBoatEndTrainingDummy() {
+        checks['jervisBoatData']['dummyHealth'] = combatStatus['enemyHealth']
+        endFight()
+    }
+
+    static searidgeInnBook(days) {
+        days = Number(days)
+
+        if (money >= days * 10) {
+            checks['searidgeInnStay'] = time + days * 1440
+            changeMoney(-days * 10)
+            prependText = `You booked a room for ${days} day${days === 1 ? "" : "s"}.\n\n`
+        } else {
+            prependText = "You do not have enough money.\n\n"
+        }
+    }
+
+    static searidgeFarmerQuestCrab() { // Todo: Finish
+        giveQuest("searidgeFarmer1")
+        prependText = "You agree to help the farmer with the crabs in the barn.\n\n"
+    }
 }
 
 class sceneEndFunctions {
@@ -6893,6 +7861,10 @@ class sceneEndFunctions {
             generateSmeltingMenu()
         }
         updateInventoryPriceText("furnace")
+    }
+
+    static searidgeFishingShop() {
+        generateShop("searidgeFishingShop")
     }
 }
 
@@ -6946,7 +7918,7 @@ function processLinkClick(text, scene, distance, func, params) {
             stats['distanceTravelled'] = (stats['distanceTravelled'] ?? 0) + numberDistance
             sceneManager(scene)
         } else {
-            processText(`You are walking towards the ${colorGen("#99bbee", walkTextOverride || text.replace(imageRegex, ""))}. You'll arrive at ${colorGen("#ccccff", formatTime(arrival, true), "text-arrival")}${processingGen()}\n\n{![arrow_left.png]Walk Back|noChange|0|walkBack}`)
+            processText(`You are walking towards the ${colorGen("#99bbee", walkTextOverride || text.replace(imageRegex, ""))}. You'll arrive at ${colorGen("#ccccff", formatTime(arrival, true), "text-arrival")}${processingGen()}\n\n{![arrow_left.png]Walk back|noChange|0|walkBack}`)
             travelStatus['destination'] = scene
             travelStatus['distance'] = numberDistance
         }
@@ -7063,12 +8035,18 @@ function sceneManager(selected) {
 
     const selectedScene = scenes[selected]()
     if (sceneRegions[selected]) {
+        const oldRegion = region
         region = sceneRegions[selected]
+        if (oldRegion !== region) {
+            if (getWeather()) {
+                updateWeatherElement(getWeather())
+            }
+        }
     }
     
     oldScene = currentScene
     currentScene = selected
-    processText((prependText || "") + selectedScene)
+    processText((`<span id=prepend-text>${prependText}</span>` || "") + selectedScene)
     prependText = ""
     currentPrependText = ""
     if (currentShop) {
@@ -7081,6 +8059,10 @@ function sceneManager(selected) {
         "logId": null,
         "gain": 0,
         "stat": null
+    }
+
+    if (oldScene !== selected) {
+        droppedItems = {"stackable": {}, "unstackable": {}}
     }
 
     generateActions()
@@ -7942,6 +8924,17 @@ function mobileLayout() {
             sidebar.style.transform = "translateX(-100%)"
         }
     })
+
+    if (document.getElementById("enemy-stat-dmg")) {
+        document.getElementById("enemy-stat-dmg").style.display = "inline-block"
+        document.getElementById("enemy-stat-dmg").style.margin = "0 10px"
+        document.getElementById("attack-info-left").appendChild(document.getElementById("enemy-stat-dmg"))
+    }
+    if (document.getElementById("enemy-stat-armor")) {
+        document.getElementById("enemy-stat-armor").style.display = "inline-block"
+        document.getElementById("enemy-stat-armor").style.margin = "0 10px"
+        document.getElementById("attack-info-left").appendChild(document.getElementById("enemy-stat-armor"))
+    }
 }
 
 function desktopLayout() {
@@ -7951,7 +8944,19 @@ function desktopLayout() {
     sidebar.style.transition = ""
     document.getElementById("delete-save").textContent = "Delete"
     document.getElementById("settings-button").textContent = "Settings"
+    document.getElementById("center").style.bottom = ""
     gameTitleElement.textContent = `Arkivia v${VERSION}`
+
+    if (document.getElementById("enemy-stat-dmg")) {
+        document.getElementById("enemy-stat-dmg").style.display = ""
+        document.getElementById("enemy-stat-dmg").style.margin = ""
+        document.getElementById("attack-info-right").appendChild(document.getElementById("enemy-stat-dmg"))
+    }
+    if (document.getElementById("enemy-stat-armor")) {
+        document.getElementById("enemy-stat-armor").style.display = ""
+        document.getElementById("enemy-stat-armor").style.margin = ""
+        document.getElementById("attack-info-right").appendChild(document.getElementById("enemy-stat-armor"))
+    }
 }
 
 if (!settings['run']) {
@@ -7979,7 +8984,7 @@ function makeSave() { // Optimisation at all costs
         knownRecipes, craftStatus, craftingSelection, smeltStatus, // Crafting
         exploreStatus, travelStatus, // Exploration
         debugEnabled, // Debug
-        weather, weatherStartTime, // Environment
+        weather, // Environment
         processStatus, activeActions // Processes
     }
     base['version'] = VERSION
@@ -8036,10 +9041,10 @@ function makeSave() { // Optimisation at all costs
     if (base['debugEnabled'] === false) {base['debugEnabled'] = undefined}
 
     // Environment
-    if (base['weather'] === "clear") {
-        base['weather'] = undefined
-        // base['weatherStartTime'] = undefined
-    }
+    // if (base['weather'] === "clear") {
+    //     base['weather'] = undefined
+    //     // base['weatherStartTime'] = undefined
+    // }
 
     // Processes
     if (processStatus['type'] === null) {
@@ -8171,7 +9176,8 @@ function loadSave(dict) {
             dict['combatStatus'] = dict['combatData']
             dict['craftStatus'] = dict['craftInfo']
             dict['exploreStatus'] = dict['exploreData']
-        } if (versionCompare(dict['version'], "0.27")) {
+        }
+        if (versionCompare(dict['version'], "0.27")) {
             for (const [effect, data] of Object.entries(dict['effects'] ?? {})) {
                 if (data['duration'] !== undefined) {
                     data['end'] = data['duration']
@@ -8194,7 +9200,8 @@ function loadSave(dict) {
                 dict['currentScene'] = "empty"
                 dict['sceneText'] = `${colorGen("#ff99ff", "You have been teleported out of the arena due to a bug in the previous versions that caused softlocks")}\n\n{Continue|theArenaEntrance}`
             }
-        } if (versionCompare(dict['version'], "0.28")) {
+        }
+        if (versionCompare(dict['version'], "0.28")) {
             if (dict['stats']) {
                 delete dict['stats']['totalTimeSlept']
             }
@@ -8214,8 +9221,18 @@ function loadSave(dict) {
                     }
                 }
             }
-        } else if (versionCompare(dict['version'], "0.29")) {
+        }
+        if (versionCompare(dict['version'], "0.29")) {
             shopStorage = {}
+        }
+        if (versionCompare(dict['version'], "0.31")) {
+            dict['weather'] = {
+                "default": {
+                    "weather": dict['weather'] ?? "clear",
+                    "time": dict['time'],
+                    "startTime": dict['weatherStartTime']
+                }
+            }
         }
         
         // Stats
@@ -8401,11 +9418,24 @@ function loadSave(dict) {
 
         // Environment
         if (dict['weather']) {
-            changeWeather(dict['weather'])
+            weather = dict['weather'] ?? weather
+            if (getWeather()) {
+                const weatherElem = document.getElementById("weather")
+                weatherElem.textContent = weatherAppearance[getWeather()]['name']
+                weatherElem.style.color = weatherAppearance[getWeather()]['color']
+                weatherElem.style.backgroundColor = darkenHexColor(weatherAppearance[getWeather()]['color'], 70)
+                if (weatherAppearance[getWeather()]['tooltip']) {
+                    weatherElem.setAttribute("data-tooltip-title", weatherAppearance[getWeather()]['name'])
+                    weatherElem.setAttribute("data-tooltip-text", weatherAppearance[getWeather()]['tooltip'])
+                } else {
+                    weatherElem.removeAttribute("data-tooltip-title")
+                    weatherElem.removeAttribute("data-tooltip-text")
+                }
+            }
         }
-        if (dict['weatherStartTime']) {
-            weatherStartTime = dict['weatherStartTime']
-        }
+        // if (dict['weatherStartTime']) {
+        //     weatherStartTime = dict['weatherStartTime']
+        // }
 
         // Processes
         activeActions = dict['activeActions'] ?? activeActions
