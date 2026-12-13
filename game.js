@@ -1,4 +1,4 @@
-const VERSION = "0.31"
+const VERSION = "0.31.1"
 
 const gameTitleElement = document.getElementById("game-title")
 gameTitleElement.textContent = `Arkivia v${VERSION}`
@@ -4663,7 +4663,7 @@ function getHuntingSpeed() {
     return 1 + (0.05 * getSkillLevel("hunting")) * calcEnergyModifier(false, true)
 }
 
-const  fishData = {
+const fishData = {
     "beachDockFishing": {
         "difficulty": [20, 60],
         "drops": {
@@ -7360,6 +7360,7 @@ class scenes {
         if (!metQuests['fishingRod']) {
             return `"You don't seem to have the required materials"\n\n{![leave.png]Leave|beachFisherman}`
         } else {
+            changeInventory("wood", -2)
             giveQuest("fishingRod", true)
             discoverRecipe("basicFishingRod")
             changeInventory("basicFishingRod", 1, null, null, {"ignoreWeightLimit": true})
@@ -7488,7 +7489,7 @@ class scenes {
     }
 
     static searidgeNorth() {
-        return `You are at the north of Searidge, the vicinities mostly contain fishers and fishing shops.\n\n{![fishing_rod.png]Fishing Shop|searidgeFishingShop}\n\n{![fish.png]Searidge Center|searidgeCenter|250}\n{![fish.png]Dock|searidgeDock}`
+        return `You are at the north of Searidge, the vicinities mostly contain fishers and fishing shops.\n\n{![fishing_rod.png]Fishing Shop|searidgeFishingShop}\n\n{![town_center.png]Searidge Center|searidgeCenter|250}\n{![fish.png]Dock|searidgeDock}`
     }
 
     static searidgeFishingShop() {
@@ -7508,7 +7509,7 @@ class scenes {
     }
 
     static searidgeSouth() {
-        return `You are at the south of Searidge. There's an inn nearby.\n\n{![enter.png]Inn|searidgeInn}\n\n{![fish.png]Searidge Center|searidgeCenter|250}`
+        return `You are at the south of Searidge. There's an inn nearby.\n\n{![enter.png]Inn|searidgeInn}\n\n{![town_center.png]Searidge Center|searidgeCenter|250}`
     }
 
     static searidgeInn() {
@@ -7537,7 +7538,7 @@ class scenes {
     }
 
     static searidgeFarmlands() {
-        return `You are at the east of Searidge. There is a small farm nearby.\n\n{![barn.png]Farm|searidgeFarm}\n\n{![fish.png]Searidge Center|searidgeCenter|250}`
+        return `You are at the east of Searidge. There is a small farm nearby.\n\n{![barn.png]Farm|searidgeFarm}\n\n{![town_center.png]Searidge Center|searidgeCenter|250}`
     }
 
     static searidgeFarm() {
@@ -8182,6 +8183,24 @@ const settingsData = {
             }
         }
     },
+    "theme_topActionbar": {
+        "type": "toggle",
+        "text": "Top Actionbar",
+        "tooltip": "Moves the action bar to the top",
+        "default": false,
+        "on": function() {
+            document.getElementById("center-bottom").style.bottom = "revert"
+            document.getElementById("center-bottom").style.top = "30px"
+            document.getElementById("main").style.top = "60px"
+            document.getElementById("main-transition").style.top = "60px"
+        },
+        "off": function() {
+            document.getElementById("center-bottom").style.bottom = "0"
+            document.getElementById("center-bottom").style.top = ""
+            document.getElementById("main").style.top = ""
+            document.getElementById("main-transition").style.top = ""
+        }
+    },
     "theme_background": {
         "type": "color",
         "text": "Background Color",
@@ -8414,6 +8433,8 @@ const settingsCategories = {
             {"type": "text", "text": "These features are experimental and incomplete"},
             "",
             "theme_base",
+            "",
+            "theme_topActionbar",
             "",
             "theme_background",
             "theme_color",
