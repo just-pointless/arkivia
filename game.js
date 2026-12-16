@@ -1,4 +1,4 @@
-const VERSION = "0.31.1"
+const VERSION = "0.32"
 
 const gameTitleElement = document.getElementById("game-title")
 gameTitleElement.textContent = `Arkivia v${VERSION}`
@@ -46,8 +46,14 @@ let skills = {}
 let inventory = {}
 let inventoryNonStackable = {}
 let inventoryNonStackableIncrement = 0
-let storage = {}
-let storageNonStackable = {}
+// let storage = {}
+// let storageNonStackable = {}
+let storage = {
+    "home": {
+        "stackable": {},
+        "unstackable": {}
+    }
+}
 let storageAccess = false
 let inventoryWeight = 0
 let energy = 100
@@ -1551,6 +1557,37 @@ const itemData = {
                 "rawSardine": 1
             }
         }
+    },
+    "rawAngelfish": {
+        "name": "Raw Angelfish",
+        "desc": "Medium sized raw fish with long fins, should be cooked before eating safely. Increases energy by 10",
+        "class": "consumable",
+        "weight": 70,
+        "obtainExecute": function() {
+            discoverRecipe("angelfish")
+        },
+        "execute": function() {
+            changeEnergy(10)
+            if (Math.random() < 0.8) {
+                changeEffect("foodPoisoning", time + 30, true)
+            }
+        }
+    },
+    "angelfish": {
+        "name": "Angelfish",
+        "desc": "Medium sized fish with log fins. Increases energy by 15",
+        "class": "consumable",
+        "weight": 80,
+        "execute": function() {
+            changeEnergy(15)
+        },
+        "crafting": {
+            "type": "smelting",
+            "complexity": 5,
+            "materials": {
+                "rawAngelfish": 1
+            }
+        }
     }
 }
 const effectData = {
@@ -1802,7 +1839,7 @@ const shopData = {
             {"name": "apple", "chance": 70, "quantity": [2, 3], "price": [3, 5]},
             {"name": "waterBottle", "chance": 100, "quantity": [4, 10], "price": [3, 5]},
             {"name": "wood", "chance": 50, "quantity": [1, 2], "price": [6, 8]},
-            {"name": "catalogue", "chance": 100, "quantity": [1, 1], "price": [15, 20], "check": function() {return inventory['catalogue'] === undefined && storage['catalogue'] === undefined}},
+            {"name": "catalogue", "chance": 100, "quantity": [1, 1], "price": [15, 20], "check": function() {return inventory['catalogue'] === undefined}},
         ],
         "buy": {
             "strawBasket": {"price": 5, "minSales": 10, "maxSales": 100, "recovery": 50},
@@ -2165,7 +2202,41 @@ const achievementData = {
         "desc": "Cut down 100 trees",
         "check": function() {return stats['treesCut'] ?? 0},
         "goal": 100
-    })
+    }),
+    "shopaholic": statAchievement({
+        "name": "Shopaholic",
+        "desc": "Purchase 100 items",
+        "check": function() {return stats['itemsPurchased'] ?? 0},
+        "goal": 100
+    }),
+    "merchant": statAchievement({
+        "name": "Merchant",
+        "desc": "Sell 100 items",
+        "check": function() {return stats['itemsSold'] ?? 0},
+        "goal": 100
+    }),
+    "rippedOff": {
+        "name": "Ripped Off",
+        "desc": "Sell an item for $0"
+    },
+    "masterOfAll": statAchievement({
+        "name": "Master of All",
+        "desc": "Get every mastery to level 15 or above",
+        "check": function() {return ["clubMastery", "spearMastery", "knifeMastery", "swordMastery", "unarmedMastery"].reduce((sum, skill) => sum + Math.min(xpToLevel(skills[skill] ?? 0, false, skillData[skill]['scaling']), 15), 0)},
+        "goal": 75
+    }),
+    "theOneSea": {
+        "name": "The One Sea",
+        "desc": "Travel by boat"
+    },
+    "buffed": {
+        "name": "Buffed",
+        "desc": "Train with a stat gain boost of +500%"
+    },
+    "eternalFlame": {
+        "name": "Eternal Flame",
+        "desc": "Reach 7 days of fuel in a furnace"
+    }
 }
 
 function checkAchievement(achievement) {
@@ -2648,6 +2719,9 @@ function changeSkill(skill, amount) {
 
     if (currentLevel < xpToLevel(skills[skill], false, scaling)) {
         insertLog(colorGen("#bbbb44", `${skillData[skill]['name']} increased to ${xpToLevel(skills[skill], false, scaling)}`))
+        if (["clubMastery", "spearMastery", "knifeMastery", "swordMastery", "unarmedMastery"].includes(skill)) {
+            checkAchievement("masterOfAll")
+        }
     }
     totalSkillLevel += xpToLevel(skills[skill], false, scaling) - currentLevel
 
@@ -2743,10 +2817,8 @@ function getRandomItem(weightedDict) {
 
 function createItemDiv(item, type="inventory", stackable=true, increment=null, special={}) {
     const isInventory = type === "inventory"
-
     const idPrefix = isInventory ? "item" : "storage-item"
-    const quantitySource = isInventory ? inventory : storage
-
+    const quantitySource = isInventory ? inventory : type === "storage" ? storage['home']['stackable'] : storage[type]['stackable'] 
     const itemParent = document.createElement("div")
     itemParent.className = "item-parent"
     itemParent.id = stackable ? `${idPrefix}-${item}` : `${idPrefix}-${item}_${increment}`
@@ -2938,7 +3010,7 @@ function discoverRecipe(recipe) {
     }
 }
 
-function generateStorageMenu(existing=null, special={}) {
+function generateStorageMenu(existing=null, special={}, location="home") {
     let storageTable
     if (!existing) {
         storageTable = document.createElement("div")
@@ -2947,16 +3019,17 @@ function generateStorageMenu(existing=null, special={}) {
     } else {
         storageTable = existing
     }
-    for (const [item, amount] of Object.entries(storage)) {
-        createItemDiv(item, "storage", true, null, special)
+    if (!storage[location]) {return}
+    for (const [item, amount] of Object.entries(storage[location]['stackable'])) {
+        createItemDiv(item, location, true, null, special)
     }
-    for (const [id, data] of Object.entries(storageNonStackable)) {
+    for (const [id, data] of Object.entries(storage[location]['unstackable'])) {
         const item = data['name']
-        createItemDiv(item, "storage", false, id, special)
+        createItemDiv(item, location, false, id, special)
     }
 }
 
-function changeStorage(item, amount, itemId=null, newItemData=null, announce=true, special={}) {
+function changeStorage(item, amount, location="home", itemId=null, newItemData=null, announce=true, special={}) {
     if (!itemData[item]) {
         insertLog(colorGen("#ff0000", `Attempted to create invalid item "${item}"`))
         return
@@ -2970,29 +3043,33 @@ function changeStorage(item, amount, itemId=null, newItemData=null, announce=tru
         }
     }
 
+    if (!storage[location]) {
+        storage[location] = {"stackable": {}, "unstackable": {}}
+    }
+
     if (itemData[item]['stackable'] !== false) {
-        if (storage[item] === undefined) {
+        if (storage[location]['stackable'][item] === undefined) {
             if (amount <= 0) {return false}
-            storage[item] = amount
-            if (storageAccess || special['targetTable']) {createItemDiv(item, "storage", true, null, {"targetTable": special['targetTable']})}
+            storage[location]['stackable'][item] = amount
+            if (storageAccess || special['targetTable']) {createItemDiv(item, location, true, null, {"targetTable": special['targetTable']})}
         } else {
-            if (storage[item] + amount < 0) {return false}
-            storage[item] += amount
+            if (storage[location]['stackable'][item] + amount < 0) {return false}
+            storage[location]['stackable'][item] += amount
 
             const storageItem = document.getElementById(`storage-item-${item}`)
-            if (storage[item] === 0) {
-                delete storage[item]
+            if (storage[location]['stackable'][item] === 0) {
+                delete storage[location]['stackable'][item]
                 if (storageItem) {storageItem.remove()}
             } else if (storageItem) {
-                storageItem.getElementsByClassName("item-quantity")[0].textContent = `x${storage[item]}`
+                storageItem.getElementsByClassName("item-quantity")[0].textContent = `x${storage[location]['stackable'][item]}`
             }
         }
     } else {
         if (amount === 1) {
-            storageNonStackable[itemId] = newItemData
-            if (storageAccess || special['targetTable']) {createItemDiv(item, "storage", false, itemId, {"targetTable": special['targetTable']})}
+            storage[location]['unstackable'][itemId] = newItemData
+            if (storageAccess || special['targetTable']) {createItemDiv(item, location, false, itemId, {"targetTable": special['targetTable']})}
         } else {
-            delete storageNonStackable[itemId]
+            delete storage[location]['unstackable'][itemId]
             const storageItem = document.getElementById(`storage-item-${item}_${itemId}`)
             if (storageItem) {
                 storageItem.remove()
@@ -3059,7 +3136,6 @@ function itemClickDetector(e, isStorage=false) {
     if (item.split("_").length === 2) {
         [item, itemId] = item.split("_")
     }
-
     if (item !== undefined) {
         if (isStorage === false) {
             const moveCount = itemId !== undefined ? 1 : Math.min(inventory[item], moveMulti)
@@ -3068,31 +3144,31 @@ function itemClickDetector(e, isStorage=false) {
                     if (values['name'] === item) {
                         const newItemData = inventoryNonStackable[id]
                         changeInventory(item, -moveCount, id)
-                        changeStorage(item, moveCount, id, newItemData)
+                        changeStorage(item, moveCount, storageAccess, id, newItemData)
                     }
                 }
             } else {
                 const newItemData = inventoryNonStackable[itemId]
                 changeInventory(item, -moveCount, itemId)
-                changeStorage(item, moveCount, itemId, newItemData)
+                changeStorage(item, moveCount, storageAccess, itemId, newItemData)
             }
         } else if (isStorage === true) {
-            const moveCount = itemId !== undefined ? 1 : Math.min(storage[item], moveMulti)
+            const moveCount = itemId !== undefined ? 1 : Math.min(storage[storageAccess]['stackable'][item], moveMulti)
             if (itemId && moveMulti >= 1e9) {
-                for (const [id, values] of Object.entries(storageNonStackable)) {
+                for (const [id, values] of Object.entries(storage[storageAccess]['unstackable'])) {
                     if (values['name'] === item) {
-                        const newItemData = storageNonStackable[id]
+                        const newItemData = storage[storageAccess]['unstackable'][id]
                         if (changeInventory(item, moveCount, id, newItemData)) {
-                            changeStorage(item, -moveCount, id)
+                            changeStorage(item, -moveCount, storageAccess, id)
                         } else {
                             return
                         }
                     }
                 }
             } else {
-                const newItemData = storageNonStackable[itemId]
+                const newItemData = storage[storageAccess]['unstackable'][itemId]
                 if (changeInventory(item, moveCount, itemId, newItemData)) {
-                    changeStorage(item, -moveCount, itemId)
+                    changeStorage(item, -moveCount, storageAccess, itemId)
                 }
             }
         }
@@ -3104,8 +3180,8 @@ function storageClickDetector(e) {
 }
 
 function toggleStorageAccess(value) {
-    if (value === true) {
-        storageAccess = true
+    if (value !== false) {
+        storageAccess = value
         document.getElementById("inventory-table").addEventListener("click", itemClickDetector)
         document.getElementById("storage-table").addEventListener("click", storageClickDetector)
     } else {
@@ -4112,6 +4188,9 @@ function changeBattlestat(stat, amount, absolute=false) {
         insertLog(`Rank Changed: ${colorGen("#88bb00", oldRank)} -> ${colorGen("#88bb00", newRank)}`)
     }
     inventoryWeightElement.textContent = `${formatNumber(inventoryWeight)}g / ${formatNumber(getMaxWeight())}g`
+    if (multi >= 6) {
+        giveAchievement("buffed")
+    }
     return amount * multi
 }
 
@@ -4225,6 +4304,8 @@ function generateShop(shopName) {
                 if (money >= shopStorage[shopName]['items'][item]['price']) {
                     if (changeInventory(item, 1)) {
                         changeMoney(-shopStorage[shopName]['items'][item]['price'])
+                        stats['itemsPurchased'] = (stats['itemsPurchased'] ?? 0) + 1
+                        checkAchievement("shopaholic")
                         shopStorage[shopName]['items'][item]['quantity'] -= 1
                         document.getElementById(`shop-item-${item}`).getElementsByClassName("item-quantity")[0].textContent = `x${shopStorage[shopName]['items'][item]['quantity']}`
                     }
@@ -4259,14 +4340,14 @@ function beginCrafting(item) {
             nonstackableCounts[item['name']] = (nonstackableCounts[item['name']] ?? 0) + 1
         }
 
-        for (const item of Object.values(storageNonStackable)) {
+        for (const item of Object.values(storage['home']['unstackable'])) {
             nonstackableCounts[item['name']] = (nonstackableCounts[item['name']] ?? 0) + 1
         }
 
         for (const [craftingItem, amount] of Object.entries(itemData[item]['crafting']['materials'])) {
             if (amount >= 1) {
                 if (itemData[craftingItem]['stackable'] !== false) {
-                    if (((inventory[craftingItem] ?? 0) + (storage[craftingItem] ?? 0)) < amount) {
+                    if (((inventory[craftingItem] ?? 0) + (storage['home']['stackable'][craftingItem] ?? 0)) < amount) {
                         insertLog(colorGen("#aaaaaa", "Missing materials"))
                         return false
                     }
@@ -4278,7 +4359,7 @@ function beginCrafting(item) {
                     nonstackablesRequired[craftingItem] = amount
                 }
             } else {
-                if (((inventory[craftingItem] ?? 0) + (storage[craftingItem] ?? 0)) < 1 && nonstackableCounts[craftingItem] < 1) {
+                if (((inventory[craftingItem] ?? 0) + (storage['home']['stackable'][craftingItem] ?? 0)) < 1 && nonstackableCounts[craftingItem] < 1) {
                     insertLog(colorGen("#aaaaaa", "Missing materials"))
                     return false
                 }
@@ -4339,7 +4420,7 @@ function generateCraftingMenu() {
         nonstackableCounts[item['name']] = (nonstackableCounts[item['name']] ?? 0) + 1
     }
 
-    for (const item of Object.values(storageNonStackable)) {
+    for (const item of Object.values(storage['home']['unstackable'])) {
         nonstackableCounts[item['name']] = (nonstackableCounts[item['name']] ?? 0) + 1
     }
 
@@ -4389,12 +4470,12 @@ function generateCraftingMenu() {
             const materialElement = document.createElement("span")
             if (amount >= 1) {
                 materialElement.textContent = `x${amount} ${itemData[craftingItem]['name']}`
-                if (((inventory[craftingItem] ?? 0) + (storage[craftingItem] ?? 0)) >= amount || nonstackableCounts[craftingItem] >= amount) {
+                if (((inventory[craftingItem] ?? 0) + (storage['home']['stackable'][craftingItem] ?? 0)) >= amount || nonstackableCounts[craftingItem] >= amount) {
                     materialElement.style.color = "#aaffaa"
                 }
             } else {
                 materialElement.textContent = itemData[craftingItem]['name']
-                if (((inventory[craftingItem] ?? 0) + (storage[craftingItem] ?? 0)) >= 1 || nonstackableCounts[craftingItem] >= 1) {
+                if (((inventory[craftingItem] ?? 0) + (storage['home']['stackable'][craftingItem] ?? 0)) >= 1 || nonstackableCounts[craftingItem] >= 1) {
                     materialElement.style.color = "#aaffaa"
                 }
             }
@@ -4677,7 +4758,8 @@ const fishData = {
         "drops": {
             "rawGuppy": {"weight": 10},
             "rawAnchovy": {"weight": 9},
-            "rawSardine": {"weight": 8}
+            "rawSardine": {"weight": 8},
+            "rawAngelfish": {"weight": 3}
         }
     }
 }
@@ -5092,6 +5174,13 @@ const sceneTicks = new Map([
             sceneManager("searidgeInnRoomInterrupt")
         }
     }],
+    ["searidgeInnStorage", function() {
+        if (checks['searidgeInnStay'] < time) {
+            playTransition()
+            toggleStorageAccess(false)
+            sceneManager("searidgeInnRoomInterrupt")
+        }
+    }],
     ["searidgeFarmBarn", function() {
         if (combatStatus['enemy'] === null) {
             generateEnemy("crab")
@@ -5102,7 +5191,7 @@ const sceneTicks = new Map([
         checks['searidgeFarmPay'] = (checks['searidgeFarmPay'] ?? 61) - 1
         changeSkill("farming", 1)
         if (checks['searidgeFarmPay'] <= 0) {
-            changeMoney(3 + getSkillLevel("farming") * 0.2)
+            changeMoney((3 + getSkillLevel("farming") * 0.15) * calcEnergyModifier(false, true))
             checks['searidgeFarmPay'] = 60
         }
         if (document.getElementById("farm-time-remaining")) {
@@ -5351,7 +5440,7 @@ function tick() {
                     const fromInventory = Math.min(inventory[craftingItem] ?? 0, amount)
                     const fromStorage = amount - fromInventory
                     if (fromInventory > 0) {changeInventory(craftingItem, -fromInventory)}
-                    if (fromStorage > 0) {changeStorage(craftingItem, -fromStorage)}
+                    if (fromStorage > 0) {changeStorage(craftingItem, -fromStorage, "home")}
                 }
             }
 
@@ -5359,7 +5448,7 @@ function tick() {
                 if (item['source'] === "inventory") {
                     changeInventory(inventoryNonStackable[item['id']]['name'], -1, item['id'])
                 } else if (item['source'] === "storage") {
-                    changeStorage(storageNonStackable[item['id']]['name'], -1, item['id'])
+                    changeStorage(storage['home']['unstackable'][item['id']]['name'], -1, "home", item['id'])
                 }
             }
 
@@ -5367,7 +5456,7 @@ function tick() {
             if (inventoryWeight > getMaxWeight() * 3) {
                 const newItemData = inventoryNonStackable[inventoryNonStackableIncrement - 1]
                 changeInventory(craftStatus['recipe'], -1, inventoryNonStackableIncrement - 1)
-                changeStorage(craftStatus['recipe'], 1, inventoryNonStackableIncrement - 1, newItemData, true, {"targetTable": document.getElementById("storage-table-alt")})
+                changeStorage(craftStatus['recipe'], 1, "home", inventoryNonStackableIncrement - 1, newItemData, true, {"targetTable": document.getElementById("storage-table-alt")})
             }
             const storedRecipe = craftStatus['recipe']
             craftStatus['recipe'] = null
@@ -5562,8 +5651,8 @@ function updateTooltip() {
         let tooltipText = activeTarget.getAttribute("data-tooltip-text")
         const tooltipSpecial = activeTarget.getAttribute("data-tooltip-special")
         if (tooltipSpecial === "equipment") {
-            const [item, itemId] = activeTarget.id.replace("item-", "").split("_")
-            const tooltipItemData = inventoryNonStackable[itemId] || storageNonStackable[itemId]
+            const [item, itemId] = activeTarget.id.replace("item-", "").replace("storage-", "").split("_")
+            const tooltipItemData = inventoryNonStackable[itemId] || storage[storageAccess || "home"]['unstackable'][itemId]
             if (tooltipItemData !== undefined) {
                 tooltipText += "<hr>"
                 if (tooltipItemData['damage']) {tooltipText += `Dmg: ${colorGen("#ff0000", tooltipItemData['damage'])}\n`}
@@ -5592,12 +5681,13 @@ function updateTooltip() {
                 tooltipText += `<hr><b>Damage</b>\n${damageBreakdown}`
             }
         } else if (tooltipSpecial === "item") {
-            const item = activeTarget.id.replace("item-", "")
-            const tooltipItemData = inventory[item] || storage[item]
-            if (tooltipItemData !== undefined) {
-                tooltipText += "<hr>"
-                if (itemData[item]) {tooltipText += `Weight: ${colorGen("#00ff00", `${formatNumber(itemData[item]['weight'])}g`)}\n`}
-            }
+            const item = activeTarget.id.replace("item-", "").replace("storage-", "")
+            // const tooltipItemData = inventory[item] || storage[storageAccess || "home"]['stackable'][item]
+            // console.log(tooltipItemData)
+            // if (tooltipItemData !== undefined) {
+            tooltipText += "<hr>"
+            if (itemData[item]) {tooltipText += `Weight: ${colorGen("#00ff00", `${formatNumber(itemData[item]['weight'])}g`)}\n`}
+            // }
         } else if (tooltipSpecial === "effect") {
             const effect = activeTarget.id.replace("effect-", "")
             if (effects[effect] && effects[effect]['end']) {
@@ -5897,7 +5987,8 @@ document.getElementById("inventory-table").addEventListener("click", function(e)
             if (shopData[currentShop]['buy'][item]) {
                 const sellCount = itemId !== undefined ? 1 : Math.min(inventory[item], moveMulti)
                 changeInventory(item, -sellCount, itemId, null, {"announceReduction": "Sold"})
-
+                stats['itemsSold'] = (stats['itemsSold'] ?? 0) + sellCount
+                checkAchievement("merchant")
                 
                 changeMoney(calcRevenue(currentShop, item, sellCount))
 
@@ -5911,6 +6002,10 @@ document.getElementById("inventory-table").addEventListener("click", function(e)
                     } else {
                         shopStorage[currentShop]['bought'][item]['sold'] += sellCount
                     }
+                }
+
+                if (shopStorage[currentShop]['bought'][item]['sold'] > shopData[currentShop]['buy'][item]['maxSales']) {
+                    giveAchievement("rippedOff")
                 }
 
                 updateInventoryPriceText("shop", {"shopName": currentShop})
@@ -5951,6 +6046,10 @@ document.getElementById("inventory-table").addEventListener("click", function(e)
             smeltStatus['fuel'] += (item === "coal" ? 120 : 30) * useCount
             if (document.getElementById("fuel-timer")) {
                 document.getElementById("fuel-timer").textContent = formatNumberTime(smeltStatus['fuel'] * 60) || "0s"
+            }
+
+            if (smeltStatus['fuel'] >= 10080) {
+                giveAchievement("eternalFlame")
             }
             return
         }
@@ -6066,7 +6165,20 @@ function changeEquipmentDurability(selected, change) {
     const itemId = equipment[selected][1]
     getEquipmentStats(selected)['durability'] -= 1
     document.getElementById(`equipment-${selected}`).querySelector(".bar-fill").style.width = `${getEquipmentStats(selected)['durability'] / getEquipmentStats(selected)['maxDurability'] * 100}%`
-    if (getEquipmentStats(selected)['durability'] <= 0) {
+    
+    if (settings['preventBreaking'] && getEquipmentStats(selected)['durability'] == 1) {
+        changeEquipment(itemId)
+        if (settings['autoSwitchOnBreak']) {
+            for (const [id, data] of Object.entries(inventoryNonStackable)) {
+                if (data['name'] === item && data['durability'] > 1) {
+                    changeEquipment(id)
+                    return
+                }
+            }
+        }
+    }
+    
+    if (getEquipmentStats(selected) && getEquipmentStats(selected)['durability'] <= 0) {
         insertLog(`${genItemLogText(item)} broke`, [itemData[item]['name'], itemData[item]['desc']])
         changeEquipment(itemId)
         changeInventory(item, -1, itemId)
@@ -6074,6 +6186,7 @@ function changeEquipmentDurability(selected, change) {
         if (settings['autoSwitchOnBreak']) {
             for (const [id, data] of Object.entries(inventoryNonStackable)) {
                 if (data['name'] === item) {
+                    if (settings['preventBreaking'] && data['durability'] <= 1) {continue}
                     changeEquipment(id)
                     break
                 }
@@ -6224,6 +6337,7 @@ const actionData = {
     "collectDropped": {
         "name": "Collect Discarded Items",
         "click": function() {
+            const originalAmount = stats['itemsDeleted']
             for (const [id, item] of Object.entries(droppedItems['unstackable'])) {
                 if (changeInventory(item['name'], 1, id, item)) {
                     stats['itemsDeleted'] = (stats['itemsDeleted'] ?? 0) - 1
@@ -6238,7 +6352,7 @@ const actionData = {
                 }
             }
 
-            if (stats['itemsDeleted'] < 10) {
+            if (stats['itemsDeleted'] < 10 && originalAmount >= 10) {
                 achievements.splice(achievements.indexOf("wasteful", 1))
                 const achievementParent = document.getElementById("achievement-wasteful")
                 if (achievementParent) {
@@ -7415,6 +7529,7 @@ class scenes {
     }
 
     static jervisBoatDeck() {
+        giveAchievement("theOneSea")
         return `You are on the deck of the boat. You can access your room from here. You'll be arriving in ${colorGen("var(--center-top-color)", formatNumberTime(checks['jervisBoatData']['time'] * 60), "boat-arrival")}.\n\n{![enter.png]Room|jervisBoatRoom}`
     }
 
@@ -7513,7 +7628,7 @@ class scenes {
     }
 
     static searidgeInn() {
-        return `You are inside the Searidge Inn, an employee greets you. You can rent a place to stay here.\n\n${checks['searidgeInnStay'] >= time ? `You have ${colorGen("var(--center-top-color)", `${Math.ceil((checks['searidgeInnStay'] - time) / 1440)} Day${Math.ceil((checks['searidgeInnStay'] - time) / 1440) === 1 ? "" : "s"} remaining\n\n{![enter.png]Room|searidgeInnRoom}\n`)}` : ""}{![chat.png]Receptionist|searidgeInnReceptionist}\n\n{![leave.png]Leave|searidgeSouth}`
+        return `You are inside the Searidge Inn, an employee greets you. You can rent a place to stay here.\n\n${checks['searidgeInnStay'] >= time ? `You have ${colorGen("var(--center-top-color)", `${Math.ceil((checks['searidgeInnStay'] - time) / 1440)} Day${Math.ceil((checks['searidgeInnStay'] - time) / 1440) === 1 ? "" : "s"} remaining\n\n{![enter.png]Room|searidgeInnRoom}\n`)}` : storage['searidgeInn'] && (Object.keys(storage['searidgeInn']['stackable']).length > 0 || Object.keys(storage['searidgeInn']['unstackable']).length > 0) ? "{![storage.png]Collect Storage|searidgeInn|0|searidgeInnCollectStorage}\n" : ""}{![chat.png]Receptionist|searidgeInnReceptionist}\n\n{![leave.png]Leave|searidgeSouth}`
     }
 
     static searidgeInnReceptionist() {
@@ -7525,12 +7640,17 @@ class scenes {
     }
 
     static searidgeInnRoom() {
-        return `You are inside your room in the Searidge Inn. You can sleep here.\n\n{![bed.png]Sleep|searidgeInnRoomSleep}\n\n{![leave.png]Leave|searidgeInn}`
+        return `You are inside your room in the Searidge Inn. You can sleep here.\n\n{![bed.png]Sleep|searidgeInnRoomSleep}\n{![storage.png]Storage|searidgeInnStorage}\n\n{![leave.png]Leave|searidgeInn}`
     }
 
+    
     static searidgeInnRoomSleep() {
         stats['timeAwake'] = 0
         return `You are currently sleeping, the bed is pretty comfortable. Time passes faster${processingGen()}\n\n{![leave.png]Get up|searidgeInnRoom}`
+    }
+    
+    static searidgeInnStorage() {
+        return `You can store items here for future use.\n\n{![leave.png]Leave|searidgeInnRoom|0|leaveStorage}`
     }
 
     static searidgeInnRoomInterrupt() {
@@ -7542,7 +7662,7 @@ class scenes {
     }
 
     static searidgeFarm() {
-        return `You are at the farm. There is a small barn and field nearby. There's also a farmer sitting on a wooden bench.\n\n{![chat.png]Farmer|searidgeFarmerChat}${quests['searidgeFarmer1'] ? `\n{![barn.png]Barn|searidgeFarmBarn}` : ""}${checks['searidgeFarmerIntro'] ? "\n{![dollar.png]Work|searidgeFarmWork}" : ""}\n\n{![leave.png]Leave|searidgeFarmlands}`
+        return `You are at the farm. There is a small barn and field nearby. There's also a farmer sitting on a wooden bench.\n\n{![chat.png]Farmer|searidgeFarmerChat}${quests['searidgeFarmer1'] && !metQuests['searidgeFarmer1'] ? `\n{![barn.png]Barn|searidgeFarmBarn}` : ""}${checks['searidgeFarmerIntro'] ? "\n{![dollar.png]Work|searidgeFarmWork}" : ""}\n\n{![leave.png]Leave|searidgeFarmlands}`
     }
 
     static searidgeFarmerChat() {
@@ -7825,9 +7945,25 @@ class sceneFunctions {
         }
     }
 
-    static searidgeFarmerQuestCrab() { // Todo: Finish
+    static searidgeFarmerQuestCrab() {
         giveQuest("searidgeFarmer1")
         prependText = "You agree to help the farmer with the crabs in the barn.\n\n"
+    }
+
+    static searidgeInnCollectStorage() {
+        if (storage['searidgeInn']) {
+            for (const [item, amount] of Object.entries(storage['searidgeInn']['stackable'])) {
+                if (changeInventory(item, amount)) {
+                    changeStorage(item, -amount, "searidgeInn")
+                }
+            }
+
+            for (const [id, item] of Object.entries(storage['searidgeInn']['unstackable'])) {
+                if (changeInventory(item['name'], 1, id, item)) {
+                    changeStorage(item['name'], -1, "searidgeInn", id)
+                }
+            }
+        }
     }
 }
 
@@ -7846,7 +7982,7 @@ class sceneEndFunctions {
 
     static storage() {
         generateStorageMenu()
-        toggleStorageAccess(true)
+        toggleStorageAccess("home")
     }
 
     static forestMountainFortressStall() {
@@ -7866,6 +8002,11 @@ class sceneEndFunctions {
 
     static searidgeFishingShop() {
         generateShop("searidgeFishingShop")
+    }
+
+    static searidgeInnStorage() {
+        generateStorageMenu(null, {}, "searidgeInn")
+        toggleStorageAccess("searidgeInn")
     }
 }
 
@@ -8155,6 +8296,12 @@ const settingsData = {
         "tooltip": "Automatically switches to another tool of the same kind when broken",
         "default": false
     },
+    "preventBreaking": {
+        "type": "toggle",
+        "text": "Prevent Breaking",
+        "tooltip": "Automatically unequips a tool before it's about to break, if this is paired with auto switch, it would automatically switch to another tool above 1 durability",
+        "default": false
+    },
     "skipTravel": {
         "type": "number",
         "text": "Skip Travel Under",
@@ -8424,7 +8571,8 @@ const settingsCategories = {
         "name": "Gameplay",
         "settings": [
             "autoRepeatCrafting",
-            "autoSwitchOnBreak"
+            "autoSwitchOnBreak",
+            "preventBreaking"
         ]
     },
     "theme": {
@@ -8997,7 +9145,7 @@ function makeSave() { // Optimisation at all costs
 
     let base = {
         money, time, health, xp, playerTitle, battleStats, skills, energy, noSleepTime, potionCooldown, effects, titleScores, achievements, processStatus, // Stats
-        inventory, inventoryNonStackable, inventoryNonStackableIncrement, storage, storageNonStackable, storageAccess, shopStorage, // Inventory
+        inventory, inventoryNonStackable, inventoryNonStackableIncrement, storage, storageAccess, shopStorage, // Inventory
         combatStatus, equipment, team, arenaData, // Combat
         oldScene, currentScene, sceneText, region, currentPrependText, // Scenes
         quests, completedQuests, checks, dailyChecks, questProgression, // Quests
@@ -9035,8 +9183,8 @@ function makeSave() { // Optimisation at all costs
     // Inventory
     removeEmpty("inventory", base)
     removeEmpty("inventoryNonStackable", base)
-    removeEmpty("storage", base)
-    removeEmpty("storageNonStackable", base)
+    // removeEmpty("storage", base)
+    // removeEmpty("storageNonStackable", base)
     if (base['storageAccess'] === false) {base['storageAccess'] = undefined}
     if (base['inventoryNonStackableIncrement'] === 0) {base['inventoryNonStackableIncrement'] = undefined}
     if (base['knownRecipes'].length <= 2) {base['knownRecipes'] = undefined} // Hopefully shouldn't break anything
@@ -9255,6 +9403,18 @@ function loadSave(dict) {
                 }
             }
         }
+        if (versionCompare(dict['version'], "0.32")) {
+            if (dict['storageAccess'] === true) {
+                dict['storageAccess'] = "home"
+            }
+
+            dict['storage'] = {
+                "home": {
+                    "stackable": dict['storage'],
+                    "unstackable": dict['storageNonStackable']
+                }
+            }
+        }
         
         // Stats
         time = dict['time'] ?? time
@@ -9305,10 +9465,10 @@ function loadSave(dict) {
             ...Object.entries(dict['inventoryNonStackable'] ?? {}).map(([id, data]) => ({"item": data['name'], "amount": 1, id, data}))
         ]
 
-        const storageCombined = [
-            ...Object.entries(dict['storage'] ?? {}).map(([item, amount]) => ({item, amount, "id": null, "data": null})),
-            ...Object.entries(dict['storageNonStackable'] ?? {}).map(([id, data]) => ({"item": data['name'], "amount": 1, id, data}))
-        ]
+        // const storageCombined = [
+        //     ...Object.entries(dict['storage'] ?? {}).map(([item, amount]) => ({item, amount, "id": null, "data": null})),
+        //     ...Object.entries(dict['storageNonStackable'] ?? {}).map(([id, data]) => ({"item": data['name'], "amount": 1, id, data}))
+        // ]
 
         inventoryCombined.sort(function(a, b) {
             const itemA = itemData[a['item']]
@@ -9316,11 +9476,11 @@ function loadSave(dict) {
             return itemA['class'] < itemB['class'] ? -1 : itemA['class'] > itemB['class'] ? 1 : itemA['name'] < itemB['name'] ? -1 : itemA['name'] > itemB['name'] ? 1 : 0
         })
 
-        storageCombined.sort(function(a, b) {
-            const itemA = itemData[a['item']]
-            const itemB = itemData[b['item']]
-            return itemA['class'] < itemB['class'] ? -1 : itemA['class'] > itemB['class'] ? 1 : itemA['name'] < itemB['name'] ? -1 : itemA['name'] > itemB['name'] ? 1 : 0
-        })
+        // storageCombined.sort(function(a, b) {
+        //     const itemA = itemData[a['item']]
+        //     const itemB = itemData[b['item']]
+        //     return itemA['class'] < itemB['class'] ? -1 : itemA['class'] > itemB['class'] ? 1 : itemA['name'] < itemB['name'] ? -1 : itemA['name'] > itemB['name'] ? 1 : 0
+        // })
 
         const fragment = new DocumentFragment()
         for (const item of inventoryCombined) {
@@ -9344,8 +9504,21 @@ function loadSave(dict) {
         //     changeStorage(item, 1, id, data)
         // }
 
-        for (const item of storageCombined) {
-            changeStorage(item['item'], item['amount'], item['id'], item['data'])
+        // for (const item of storageCombined) {
+        //     changeStorage(item['item'], item['amount'], "home", item['id'], item['data'])
+        // }
+        // TODO: Need to change loading here
+
+        for (const [location, types] of Object.entries(dict['storage'])) {
+            for (const [type, items] of Object.entries(types)) {
+                for (const [id, item] of Object.entries(items)) {
+                    if (type === "stackable") {
+                        changeStorage(id, item, location)
+                    } else if (type === "unstackable") {
+                        changeStorage(item['name'], 1, location, id, item)
+                    }
+                }
+            }
         }
 
         for (const [item, data] of Object.entries(dict['equipment'] ?? {})) {
