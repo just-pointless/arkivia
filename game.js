@@ -9410,8 +9410,8 @@ function loadSave(dict) {
 
             dict['storage'] = {
                 "home": {
-                    "stackable": dict['storage'],
-                    "unstackable": dict['storageNonStackable']
+                    "stackable": dict['storage'] ?? {},
+                    "unstackable": dict['storageNonStackable'] ?? {}
                 }
             }
         }
@@ -9507,7 +9507,6 @@ function loadSave(dict) {
         // for (const item of storageCombined) {
         //     changeStorage(item['item'], item['amount'], "home", item['id'], item['data'])
         // }
-        // TODO: Need to change loading here
 
         for (const [location, types] of Object.entries(dict['storage'])) {
             for (const [type, items] of Object.entries(types)) {
@@ -9654,6 +9653,7 @@ function loadSave(dict) {
     } catch (error) {
         saveEnabled = false
         insertLog(colorGen("#ff0000", `Loading failed: ${error}`))
+        insertLog(colorGen("#ff0000", `Verbose Log: ${error.stack}`))
         throw error
     }
 }
