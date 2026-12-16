@@ -1,4 +1,4 @@
-const VERSION = "0.32"
+const VERSION = "0.32.2"
 
 const gameTitleElement = document.getElementById("game-title")
 gameTitleElement.textContent = `Arkivia v${VERSION}`
@@ -2671,7 +2671,7 @@ function calcArmorMitigation(damage, armor) {
     return Math.min(mitigation, 0.2 + Math.min(Math.log10(armor + 4) / 3, 1) * 0.55)
 }
 
-function changeSkill(skill, amount) {
+function changeSkill(skill, amount, absolute=false) {
     if (skillData[skill] === undefined) {
         insertLog(colorGen("#ff0000", `Attempted to change invalid skill "${skill}"`))
         return
@@ -2685,7 +2685,10 @@ function changeSkill(skill, amount) {
         return
     }
 
-    let skillXp = amount * (1 + getSkillLevel("meditation") * 0.05)
+    let skillXp = amount
+    if (absolute === false) {
+        skillXp *= (1 + getSkillLevel("meditation") * 0.05)
+    }
 
     if (skills[skill] === undefined) {
         skills[skill] = skillXp
@@ -9441,7 +9444,7 @@ function loadSave(dict) {
         if (dict['skills']) {
             for (const [skill, xp] of Object.entries(dict['skills'])) {
                 if (!Number.isNaN(xp)) {
-                    changeSkill(skill, xp)
+                    changeSkill(skill, xp, true)
                 }
             }
         }
