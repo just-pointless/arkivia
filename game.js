@@ -1,4 +1,4 @@
-const VERSION = "0.32.2"
+const VERSION = "0.33"
 
 const gameTitleElement = document.getElementById("game-title")
 gameTitleElement.textContent = `Arkivia v${VERSION}`
@@ -78,15 +78,7 @@ let craftStatus = {
     "selected": null,
     "skillXp": 0,
 }
-let smeltStatus = {
-    "recipe": null,
-    "goal": 0,
-    "completed": 0,
-    "quantity": 1,
-    "contents": {},
-    "fuel": 0,
-    "timestamp": 0
-}
+let smeltStatus = {}
 let team = "none"
 let equipment = {
     "weapon": null,
@@ -856,7 +848,7 @@ const itemData = {
     },
     "wood": {
         "name": "Wood",
-        "desc": "Can be used as fuel for a fire",
+        "desc": "Can be used as building material or fuel for a fire",
         "class": "misc",
         "weight": 100
     },
@@ -1261,6 +1253,7 @@ const itemData = {
             discoverRecipe("copperBracers")
             discoverRecipe("copperLeggings")
             discoverRecipe("copperSword")
+            discoverRecipe("bronze")
         },
         "crafting": {
             "type": "smelting",
@@ -1588,18 +1581,374 @@ const itemData = {
                 "rawAngelfish": 1
             }
         }
+    },
+    "bronze": {
+        "name": "Bronze",
+        "desc": "Metal used for crafting gear",
+        "class": "misc",
+        "weight": 1000,
+        "obtainExecute": function() {
+            discoverRecipe("bronzeAxe")
+            discoverRecipe("bronzePickaxe")
+            discoverRecipe("bronzeHelmet")
+            discoverRecipe("bronzeChestplate")
+            discoverRecipe("bronzeBracers")
+            discoverRecipe("bronzeLeggings")
+        },
+        "crafting": {
+            "type": "smelting",
+            "complexity": 60,
+            "materials": {
+                "tin": 2,
+                "copper": 1
+            }
+        }
+    },
+    "bronzePickaxe": {
+        "name": "Bronze Pickaxe",
+        "desc": "A pickaxe used for mining",
+        "class": "gear",
+        "subclass": "pickaxe",
+        "weight": 3000,
+        "durability": [1750, 2250],
+        "stackable": false,
+        "equipment": {
+            "class": "tool",
+            "efficiency": 1.6,
+            "equipExecute": generateActions,
+            "unequipExecute": generateActions
+        },
+        "crafting": {
+            "complexity": 250,
+            "level": 10,
+            "materials": {
+                "bronze": 10,
+                "wood": 4
+            }
+        }
+    },
+    "bronzeAxe": {
+        "name": "Bronze Axe",
+        "desc": "Allows you to cut wood",
+        "class": "gear",
+        "subclass": "axe",
+        "weight": 3000,
+        "durability": [1750, 2250],
+        "stackable": false,
+        "equipment": {
+            "class": "tool",
+            "efficiency": 1.6,
+            "equipExecute": generateActions,
+            "unequipExecute": generateActions
+        },
+        "crafting": {
+            "complexity": 250,
+            "level": 10,
+            "materials": {
+                "bronze": 10,
+                "wood": 4
+            }
+        }
+    },
+    "bronzeHelmet": {
+        "name": "Bronze Helmet",
+        "desc": "A helmet made out of bronze",
+        "class": "gear",
+        "weight": 1500,
+        "durability": [800, 1000],
+        "stackable": false,
+        "equipment": {
+            "class": "head",
+            "armor": [15, 20]
+        },
+        "crafting": {
+            "complexity": 200,
+            "level": 10,
+            "materials": {
+                "bronze": 5
+            }
+        }
+    },
+    "bronzeChestplate": {
+        "name": "Bronze Chestplate",
+        "desc": "A chestplate made out of bronze",
+        "class": "gear",
+        "weight": 3000,
+        "durability": [1500, 2000],
+        "stackable": false,
+        "equipment": {
+            "class": "chest",
+            "armor": [15, 20]
+        },
+        "crafting": {
+            "complexity": 200,
+            "level": 10,
+            "materials": {
+                "bronze": 10
+            }
+        }
+    },
+    "bronzeBracers": {
+        "name": "Bronze Bracers",
+        "desc": "Bracers made out of bronze",
+        "class": "gear",
+        "weight": 1500,
+        "durability": [800, 1000],
+        "stackable": false,
+        "equipment": {
+            "class": "arms",
+            "armor": [15, 20]
+        },
+        "crafting": {
+            "complexity": 200,
+            "level": 10,
+            "materials": {
+                "bronze": 5
+            }
+        }
+    },
+    "bronzeLeggings": {
+        "name": "Bronze Leggings",
+        "desc": "Basic leggings made out of bronze",
+        "class": "gear",
+        "weight": 1500,
+        "durability": [800, 1000],
+        "stackable": false,
+        "equipment": {
+            "class": "legs",
+            "armor": [15, 20]
+        },
+        "crafting": {
+            "complexity": 200,
+            "level": 10,
+            "materials": {
+                "bronze": 5
+            }
+        }
+    },
+    "ironOre": {
+        "name": "Iron Ore",
+        "desc": "Unprocessed metal. Can be smelted in to iron",
+        "class": "misc",
+        "weight": 1000,
+        "obtainExecute": function() {
+            discoverRecipe("iron")
+        }
+    },
+    "iron": {
+        "name": "Iron",
+        "desc": "Metal used for crafting gear",
+        "class": "misc",
+        "weight": 800,
+        "obtainExecute": function() {
+            discoverRecipe("ironAxe")
+            discoverRecipe("ironPickaxe")
+            discoverRecipe("ironHelmet")
+            discoverRecipe("ironChestplate")
+            discoverRecipe("ironBracers")
+            discoverRecipe("ironLeggings")
+            discoverRecipe("ironSword")
+            discoverRecipe("ironLongsword")
+        },
+        "crafting": {
+            "type": "smelting",
+            "complexity": 60,
+            "materials": {
+                "ironOre": 1
+            }
+        }
+    },
+    "ironPickaxe": {
+        "name": "Iron Pickaxe",
+        "desc": "A pickaxe used for mining",
+        "class": "gear",
+        "subclass": "pickaxe",
+        "weight": 3000,
+        "durability": [1500, 2000],
+        "stackable": false,
+        "equipment": {
+            "class": "tool",
+            "efficiency": 1.7,
+            "equipExecute": generateActions,
+            "unequipExecute": generateActions
+        },
+        "crafting": {
+            "complexity": 250,
+            "level": 12,
+            "materials": {
+                "iron": 10,
+                "stone": 5,
+                "wood": 4
+            }
+        }
+    },
+    "ironAxe": {
+        "name": "Iron Axe",
+        "desc": "Allows you to cut wood",
+        "class": "gear",
+        "subclass": "axe",
+        "weight": 3000,
+        "durability": [1500, 2000],
+        "stackable": false,
+        "equipment": {
+            "class": "tool",
+            "efficiency": 1.7,
+            "equipExecute": generateActions,
+            "unequipExecute": generateActions
+        },
+        "crafting": {
+            "complexity": 250,
+            "level": 12,
+            "materials": {
+                "iron": 10,
+                "stone": 5,
+                "wood": 4
+            }
+        }
+    },
+    "ironHelmet": {
+        "name": "Iron Helmet",
+        "desc": "A helmet made out of iron",
+        "class": "gear",
+        "weight": 1500,
+        "durability": [800, 1000],
+        "stackable": false,
+        "equipment": {
+            "class": "head",
+            "armor": [20, 25]
+        },
+        "crafting": {
+            "complexity": 200,
+            "level": 12,
+            "materials": {
+                "iron": 5
+            }
+        }
+    },
+    "ironChestplate": {
+        "name": "Iron Chestplate",
+        "desc": "A chestplate made out of iron",
+        "class": "gear",
+        "weight": 3000,
+        "durability": [1500, 2000],
+        "stackable": false,
+        "equipment": {
+            "class": "chest",
+            "armor": [20, 25]
+        },
+        "crafting": {
+            "complexity": 200,
+            "level": 12,
+            "materials": {
+                "iron": 10
+            }
+        }
+    },
+    "ironBracers": {
+        "name": "Iron Bracers",
+        "desc": "Bracers made out of iron",
+        "class": "gear",
+        "weight": 1500,
+        "durability": [800, 1000],
+        "stackable": false,
+        "equipment": {
+            "class": "arms",
+            "armor": [20, 25]
+        },
+        "crafting": {
+            "complexity": 200,
+            "level": 12,
+            "materials": {
+                "iron": 5
+            }
+        }
+    },
+    "ironLeggings": {
+        "name": "Iron Leggings",
+        "desc": "Leggings made out of iron",
+        "class": "gear",
+        "weight": 1500,
+        "durability": [800, 1000],
+        "stackable": false,
+        "equipment": {
+            "class": "legs",
+            "armor": [20, 25]
+        },
+        "crafting": {
+            "complexity": 200,
+            "level": 12,
+            "materials": {
+                "iron": 5
+            }
+        }
+    },
+    "ironSword": {
+        "name": "Iron Sword",
+        "desc": "A standard sword made out of iron",
+        "class": "gear",
+        "subclass": "sword",
+        "weight": 3000,
+        "durability": [2000, 2500],
+        "stackable": false,
+        "equipment": {
+            "class": "weapon",
+            "damage": [2, 2.3]
+        },
+        "crafting": {
+            "complexity": 250,
+            "level": 12,
+            "materials": {
+                "iron": 10,
+                "stone": 5
+            }
+        }
+    },
+    "ironLongsword": {
+        "name": "Iron Longsword",
+        "desc": "A long sword made out of iron. Slightly heavy but powerful",
+        "class": "gear",
+        "subclass": "sword",
+        "weight": 8000,
+        "durability": [3000, 3500],
+        "stackable": false,
+        "equipment": {
+            "class": "weapon",
+            "damage": [2.2, 2.5],
+            "effects": {
+                "spd": -0.2
+            },
+            "execute": function(dmg) {
+                if (dmg > 0) {
+                    if (Math.random() <= 0.2) {
+                        changeEnemyEffect("bleed", time + 3, true, {"change": 0.8, "dmg": dmg / 4})
+                        insertLog(colorGen(effectData['bleed']['color'], `${enemyData[combatStatus['enemy']]['name']} is bleeding`))
+                    }
+                }
+            }
+        },
+        "crafting": {
+            "complexity": 250,
+            "level": 12,
+            "materials": {
+                "iron": 20,
+                "stone": 10,
+                "tin": 10
+            }
+        }
     }
 }
 const effectData = {
     "sleepDeprived": {
         "name": "Sleep Deprived",
         "desc": "Energy loss per minute increased",
-        "color": "#006666"
+        "color": "#006666",
+        "persist": true
     },
     "extremeSleepDeprived": {
         "name": "Extreme Sleep Deprivation",
         "desc": "Energy loss per minute increased and energy can go negative",
-        "color": "#338888"
+        "color": "#338888",
+        "persist": true
     },
     "exercisePill": {
         "name": "Exercise Pill",
@@ -1645,7 +1994,12 @@ const effectData = {
         "name": "Food Poisoning",
         "desc": "Takes damage over time",
         "color": "#77aa77"
-    }
+    },
+    "bleed": {
+        "name": "Bleed",
+        "desc": "Takes damage over time",
+        "color": "#990000"
+    },
 }
 const questData = {
     "dojoIntro1": {
@@ -1826,6 +2180,18 @@ const questData = {
                     "amount": 100,
                     "check": function() {return 100 - (checks['searidgeBarnCrabsRemaining'] ?? 100)}
                 }
+            }
+        }
+    },
+    "searidgeTownHallResources": {
+        "name": "Searidge Town Hall Resources",
+        "desc": "The mayor requests for 50 pieces of wood and 10 pieces of copper in order to construct the town hall",
+        "repeatable": false,
+        "manualComplete": true,
+        "goals": {
+            "items": {
+                "wood": {"amount": 50},
+                "copper": {"amount": 10}
             }
         }
     }
@@ -2400,7 +2766,7 @@ function camelToTitle(string) {
 function updateBattlestats(statName=null) {
     for (const [stat, value] of Object.entries(battleStats)) {
         if (statName === null || stat === statName) {
-            const effectiveStat = value * calcStatModifier(stat)
+            const effectiveStat = value * getStatModifier(stat)
             const modifierPercentage = effectiveStat / value * 100 - 100
             document.getElementById(`stat-${stat}`).textContent = `${capitaliseFirst(stat)}: ${formatNumber(value, "floor")}${Math.round(modifierPercentage) !== 0 ? ` (${(modifierPercentage > 0 ? "+" : "") + modifierPercentage.toFixed(0)}%)` : ""}`
         }
@@ -3596,7 +3962,7 @@ function changeEffect(effect, duration=0, absolute=false, properties=null) {
     // updateEffectTooltip(document.getElementById(`effect-${effect}`), effect)
 }
 
-function changeEnemyEffect(effect, duration=0, absolute=false) {
+function changeEnemyEffect(effect, duration=0, absolute=false, properties=null) {
     const effectElem = document.getElementById(`enemy-effect-${effect}`)
     const existing = combatStatus['enemyEffects'][effect]
 
@@ -3607,7 +3973,7 @@ function changeEnemyEffect(effect, duration=0, absolute=false) {
         effectElem?.remove()
         return
     } else if (!existing) {
-        combatStatus['enemyEffects'][effect] = createEffect(duration, absolute)
+        combatStatus['enemyEffects'][effect] = createEffect(duration, absolute, properties)
 
         const div = createEffectElement(effect, "enemy")
         // updateEffectTooltip(div, effect, "enemy")
@@ -3616,6 +3982,8 @@ function changeEnemyEffect(effect, duration=0, absolute=false) {
     } else if (duration === 0) {
         existing['indefinite'] = true
         existing['end'] = null
+
+        if (properties) {existing['properties'] = properties}
     } else {
         existing['indefinite'] = false
 
@@ -3624,6 +3992,8 @@ function changeEnemyEffect(effect, duration=0, absolute=false) {
         } else {
             existing['end'] += duration
         }
+
+        if (properties) {existing['properties'] = properties}
     }
 
     // updateEffectTooltip(document.getElementById(`enemy-effect-${effect}`), effect, "enemy")
@@ -3655,90 +4025,173 @@ function getEquipmentStatBuff(equipment, stat) {
     return 0
 }
 
-function calcStatModifier(stat=null) {
-    let multi = 1
-    let equipmentEndNegative = 1
-    // Increase
+// function calcStatModifier(stat=null) {
+//     let multi = 1
+//     let equipmentEndNegative = 1
+//     // Increase
+//     for (const item of Object.values(equipment)) {
+//         if (item !== null) {
+//             change = getEquipmentStatBuff(item, stat)
+//             if (change > 0) {
+//                 multi += change
+//             } else (
+//                 equipmentEndNegative *= 1 + change
+//             )
+//         }
+//     }
+
+//     if (stat === "str" && effects['strength']) {
+//         multi += effects['strength']['properties']['change']
+//     }
+
+    
+//     // Decrease
+//     multi *= equipmentEndNegative
+
+//     if (energy < 35) {
+//         multi *= energy / 70 + 0.5
+//     }
+//     if (stat === "spd") {
+//         if (getWeather() === "foggy") {multi *= 0.75}
+//     }
+
+//     if (stat === "dex") {
+//         if (getWeather() === "windy") {multi *= 0.75}
+//     }
+//     return multi
+// }
+
+// function getStatModifierInfo(stat=null) {
+//     const data = {
+//         "positive": [],
+//         "negative": []
+//     }
+//     let equipmentEndNegative = 1
+//     for (const item of Object.values(equipment)) {
+//         if (item !== null) {
+//             change = getEquipmentStatBuff(item, stat)
+//             if (change > 0) {
+//                 data['positive'].push({"source": itemData[item[0]]['name'], "change": change})
+//             } else if (change < 0) {
+//                 data['negative'].push({"source": itemData[item[0]]['name'], "change": change})
+//             }
+//         }
+//     }
+
+//     if (stat === "str" && effects['strength']) {
+//         data['positive'].push({"source": "Strength Effect", "change": effects['strength']['properties']['change']})
+//     }
+
+//     if (energy < 35) {
+//         data['negative'].push({"source": "Energy", "change": energy / 70 + 0.5})
+//     }
+//     if (stat === "spd") {
+//         if (getWeather() === "foggy") {data['negative'].push({"source": "Foggy Weather", "change": 0.75})}
+//     }
+
+//     if (stat === "dex") {
+//         if (getWeather() === "windy") {data['negative'].push({"source": "Windy Weather", "change": 0.75})}
+//     }
+//     return data
+// }
+
+function processBreakdownData(data, output) {
+    const outputString = []
+    const endTotal = []
+    for (const [source, types] of Object.entries(data)) {
+        if (types['positive'].length > 0 || types['negative'].length > 0) {
+            if (output === "number") {
+                let total = 1
+                for (const effect of types['positive']) {
+                    total += effect['change']
+                }
+                for (const effect of types['negative']) {
+                    total *= effect['change']
+                }
+                endTotal.push(total)
+            } else if (output === "breakdown") {
+                outputString.push(`[${camelToTitle(source)}]`)
+                let total = 1
+                for (const effect of types['positive']) {
+                    total += effect['change']
+                    outputString.push(`${colorGen("#00ff00", `+${formatNumber(effect['change'] * 100, false, true)}%`)} ${effect['source']}${settings['statBreakdownRunningTotal'] ? ` (${colorGen("#ffff00", formatNumber(total))})` : ""}`)
+                }
+                for (const effect of types['negative']) {
+                    total *= effect['change']
+                    outputString.push(`${colorGen("#ff0000", `x${formatNumber(effect['change'], false, true)}`)} ${effect['source']}${settings['statBreakdownRunningTotal'] ? ` (${colorGen("#ffff00", formatNumber(total))})` : ""}`)
+                }
+                endTotal.push(total)
+                outputString.push(`${camelToTitle(source)}: ${colorGen("#00ffff", formatNumber(total))}`)
+                outputString.push("")
+            }
+        }
+    }
+
+    return {endTotal, outputString}
+}
+
+function getStatModifier(stat, output="number") {
+    const data = {
+        "equipment": {
+            "positive": [],
+            "negative": []
+        },
+        "effect": {
+            "positive": [],
+            "negative": []
+        },
+        "bar": {
+            "positive": [],
+            "negative": []
+        },
+        "environment": {
+            "positive": [],
+            "negative": []
+        }
+    }
     for (const item of Object.values(equipment)) {
         if (item !== null) {
             change = getEquipmentStatBuff(item, stat)
             if (change > 0) {
-                multi += change
-            } else (
-                equipmentEndNegative *= 1 + change
+                data['equipment']['positive'].push({"source": itemData[item[0]]['name'], "change": change})
+            } else if (change !== 0) (
+                data['equipment']['negative'].push({"source": itemData[item[0]]['name'], "change": change + 1})
             )
         }
     }
 
     if (stat === "str" && effects['strength']) {
-        multi += effects['strength']['properties']['change']
-    }
-
-    
-    // Decrease
-    multi *= equipmentEndNegative
-
-    if (energy < 35) {
-        multi *= energy / 70 + 0.5
-    }
-    if (stat === "spd") {
-        if (getWeather() === "foggy") {multi *= 0.75}
-    }
-
-    if (stat === "dex") {
-        if (getWeather() === "windy") {multi *= 0.75}
-    }
-    return multi
-}
-
-function getStatModifierInfo(stat=null) {
-    const data = {
-        "positive": [],
-        "negative": []
-    }
-    let equipmentEndNegative = 1
-    for (const item of Object.values(equipment)) {
-        if (item !== null) {
-            change = getEquipmentStatBuff(item, stat)
-            if (change > 0) {
-                data['positive'].push({"source": itemData[item[0]]['name'], "change": change})
-            } else if (change < 0) {
-                data['negative'].push({"source": itemData[item[0]]['name'], "change": 1 + change})
-            }
-        }
-    }
-
-    if (stat === "str" && effects['strength']) {
-        data['positive'].push({"source": "Strength Effect", "change": effects['strength']['properties']['change']})
+        data['effect']['positive'].push({"source": "Strength Effect", "change": effects['strength']['properties']['change']})
     }
 
     if (energy < 35) {
-        data['negative'].push({"source": "Energy", "change": energy / 70 + 0.5})
+        data['bar']['negative'].push({"source": "Energy", "change": energy / 70 + 0.5})
     }
+
     if (stat === "spd") {
-        if (getWeather() === "foggy") {data['negative'].push({"source": "Foggy Weather", "change": 0.75})}
+        if (getWeather() === "foggy") {data['environment']['negative'].push({"source": "Foggy Weather", "change": 0.75})}
     }
 
     if (stat === "dex") {
-        if (getWeather() === "windy") {data['negative'].push({"source": "Windy Weather", "change": 0.75})}
+        if (getWeather() === "windy") {data['environment']['negative'].push({"source": "Windy Weather", "change": 0.75})}
     }
-    return data
-}
+    const {endTotal, outputString} = processBreakdownData(data, output)
 
-function getStatModifierBreakdown(stat) {
-    const data = getStatModifierInfo(stat)
-    output = []
-    for (const effect of data['positive']) {
-        output.push(`${colorGen("#00ff00", `+${formatNumber(effect['change'] * 100, false, true)}%`)} ${effect['source']}`)
+    // for (const effect of data['positive']) {
+    //     output.push(`${colorGen("#00ff00", `+${formatNumber(effect['change'] * 100, false, true)}`)} ${effect['source']}`)
+    // }
+
+    // for (const effect of data['negative']) {
+    //     output.push(`${colorGen("#ff0000", `x${formatNumber((effect['change']), false, true)}`)} ${effect['source']}`)
+    // }
+
+    // const modifierPercentage = calcStatModifier(stat) * 100 - 100
+    if (output === "number") {
+        return endTotal.reduce((acc, curr) => acc * curr, 1)
+    } else if (output === "breakdown") {
+        outputString.push(`Total: ${endTotal.map(value => formatNumber(value, false, true)).join(" x ")} = ${colorGen("#00ffff", formatNumber(endTotal.reduce((acc, curr) => acc * curr, 1), false, true))}`)
+        return outputString.join("\n")
     }
-
-    for (const effect of data['negative']) {
-        output.push(`${colorGen("#ff0000", `-${formatNumber((1 - effect['change']) * 100, false, true)}%`)} ${effect['source']}`)
-    }
-
-    const modifierPercentage = calcStatModifier(stat) * 100 - 100
-    output.push(`Total: ${modifierPercentage > 0 ? "+" : ""}${formatNumber(modifierPercentage)}%`)
-    return output.join("\n")
 }
 
 function calcEnemyStatDebuff(stat=null) {
@@ -3786,11 +4239,15 @@ function changeHealth(amount) {
         }
         insertLog(colorGen("#ff0000", "You died!"))
         health = 1
-        insertLog(colorGen("#bb4444", `${(-energy / 2).toFixed(0)} Energy`))
-        changeEnergy(-energy / 2)
+        if (energy > 0) {
+            insertLog(colorGen("#bb4444", `${(-energy / 2).toFixed(0)} Energy`))
+            changeEnergy(-energy / 2)
+        }
 
         for (const [effect, value] of Object.entries(effects)) {
-            changeEffect(effect, null)
+            if (!effectData[effect]['persist']) {
+                changeEffect(effect, null)
+            }
         }
 
         if (document.visibilityState === "hidden") {
@@ -4048,74 +4505,113 @@ function trainingAreaHandler(stat, gymName="none") {
     }
 }
 
-function calcTrainingModifier(stat=null) {
-    let multi = 1
-    // Positive
-    multi += getSkillLevel("training") * 0.05
+// function calcTrainingModifier(stat=null) {
+//     let multi = 1
+//     // Positive
+//     multi += getSkillLevel("training") * 0.05
 
-    // Booster Multi
-    let boosterMulti = 1
-    if (effects['exercisePill']) {boosterMulti += 0.5}
-    if (effects['exercisePotion']) {boosterMulti += effects['exercisePotion']['properties']['change']}
+//     // Booster Multi
+//     let boosterMulti = 1
+//     if (effects['exercisePill']) {boosterMulti += 0.5}
+//     if (effects['exercisePotion']) {boosterMulti += effects['exercisePotion']['properties']['change']}
 
-    multi *= boosterMulti
+//     multi *= boosterMulti
 
-    let equipmentMulti = 1
-    if (hasEquipment("strangeTrainingCharm")) {equipmentMulti += 0.2}
+//     let equipmentMulti = 1
+//     if (hasEquipment("strangeTrainingCharm")) {equipmentMulti += 0.2}
     
-    multi *= equipmentMulti
+//     multi *= equipmentMulti
 
-    // Both
-    multi *= calcEnergyModifier()
-    return multi
-}
+//     // Both
+//     multi *= calcEnergyModifier()
+//     return multi
+// }
 
-function getTrainingModifierInfo(stat=null) {
+function getTrainingModifier(stat=null, output="number") {
     const data = {
-        "positive": [],
-        "negative": []
-    }
-
-    if (getSkillLevel("training") > 0) {
-        data['positive'].push({"source": "Training Skill", "change": getSkillLevel("training") * 0.05})
-    }
-
-    if (effects['exercisePill']) {data['positive'].push({"source": "Exercise Pill", "change": 0.5, "multi": true})}
-    if (effects['exercisePotion']) {data['positive'].push({"source": "Exercise Potion", "change": effects['exercisePotion']['properties']['change'], "multi": true})}
-
-    if (hasEquipment("strangeTrainingCharm")) {data['positive'].push({"source": "Strange Training Charm", "change": 0.2, "multi": true})}
-
-    if (calcEnergyModifier() !== 1) {
-        (energy < 35 ? data['negative'] : data['positive']).push({"source": "Energy", "change": calcEnergyModifier() - (energy < 35 ? 0 : 1)})
-    }
-
-    return data
-}
-
-function getTrainingModifierBreakdown(stat) {
-    const data = getTrainingModifierInfo(stat)
-    output = []
-    for (const effect of data['positive']) {
-        if (!effect['multi']) {
-            output.push(`${colorGen("#00ff00", `+${formatNumber(effect['change'] * 100, false, true)}%`)} ${effect['source']}`)
-        } else {
-            output.push(`${colorGen("#00ff00", `x${formatNumber(effect['change'] + 1, false, true)}`)} ${effect['source']}`)
+        "skill": {
+            "positive": [],
+            "negative": []
+        },
+        "equipment": {
+            "positive": [],
+            "negative": []
+        },
+        "effect": {
+            "positive": [],
+            "negative": []
+        },
+        "bar": {
+            "positive": [],
+            "negative": []
         }
     }
+    // const outputString = []
+    if (getSkillLevel("training") > 0) {data['skill']['positive'].push({"source": "Training Skill", "change": getSkillLevel("training") * 0.05})}
 
-    for (const effect of data['negative']) {
-        output.push(`${colorGen("#ff0000", `-${formatNumber((1 - effect['change']) * 100, false, true)}%`)} ${effect['source']}`)
+    if (effects['exercisePill']) {data['effect']['positive'].push({"source": "Exercise Pill", "change": 0.5})}
+    if (effects['exercisePotion']) {data['effect']['positive'].push({"source": "Exercise Potion", "change": effects['exercisePotion']['properties']['change']})}
+
+    if (hasEquipment("strangeTrainingCharm")) {data['equipment']['positive'].push({"source": "Strange Training Charm", "change": 0.2})}
+
+    if (calcEnergyModifier() !== 1) {data['bar'][energy < 35 ? "negative" : "positive"].push({"source": "Energy", "change": energy > 35 ? calcEnergyModifier() - 1 : calcEnergyModifier()})}
+
+    const {endTotal, outputString} = processBreakdownData(data, output)
+
+    if (output === "number") {
+        return endTotal.reduce((acc, curr) => acc * curr, 1)
+    } else if (output === "breakdown") {
+        outputString.push(`Total: ${endTotal.map(value => formatNumber(value, false, true)).join(" x ")} = ${colorGen("#00ffff", formatNumber(endTotal.reduce((acc, curr) => acc * curr, 1), false, true))}`)
+        return outputString.join("\n")
     }
-
-    const modifierPercentage = calcTrainingModifier(stat) * 100 - 100
-    output.push(`Total: ${modifierPercentage > 0 ? "+" : ""}${formatNumber(modifierPercentage)}%`)
-    return output.join("\n")
 }
+
+// function getTrainingModifierInfo(stat=null) {
+//     const data = {
+//         "positive": [],
+//         "negative": []
+//     }
+
+//     if (getSkillLevel("training") > 0) {
+//         data['positive'].push({"source": "Training Skill", "change": getSkillLevel("training") * 0.05})
+//     }
+
+//     if (effects['exercisePill']) {data['positive'].push({"source": "Exercise Pill", "change": 0.5, "multi": true})}
+//     if (effects['exercisePotion']) {data['positive'].push({"source": "Exercise Potion", "change": effects['exercisePotion']['properties']['change'], "multi": true})}
+
+//     if (hasEquipment("strangeTrainingCharm")) {data['positive'].push({"source": "Strange Training Charm", "change": 0.2, "multi": true})}
+
+//     if (calcEnergyModifier() !== 1) {
+//         (energy < 35 ? data['negative'] : data['positive']).push({"source": "Energy", "change": calcEnergyModifier() - (energy < 35 ? 0 : 1)})
+//     }
+
+//     return data
+// }
+
+// function getTrainingModifierBreakdown(stat) {
+//     const data = getTrainingModifierInfo(stat)
+//     output = []
+//     for (const effect of data['positive']) {
+//         if (!effect['multi']) {
+//             output.push(`${colorGen("#00ff00", `+${formatNumber(effect['change'] * 100, false, true)}%`)} ${effect['source']}`)
+//         } else {
+//             output.push(`${colorGen("#00ff00", `x${formatNumber(effect['change'] + 1, false, true)}`)} ${effect['source']}`)
+//         }
+//     }
+
+//     for (const effect of data['negative']) {
+//         output.push(`${colorGen("#ff0000", `-${formatNumber((1 - effect['change']) * 100, false, true)}%`)} ${effect['source']}`)
+//     }
+
+//     const modifierPercentage = getTrainingModifier(stat) * 100 - 100
+//     output.push(`Total: ${modifierPercentage > 0 ? "+" : ""}${formatNumber(modifierPercentage)}%`)
+//     return output.join("\n")
+// }
 
 function getDamageBreakdown() {
     const effectiveStats = {}
     for (const [stat, value] of Object.entries(battleStats)) {
-        effectiveStats[stat] = value * calcStatModifier(stat)
+        effectiveStats[stat] = value * getStatModifier(stat)
     }
 
     const enemyEffectiveStats = {}
@@ -4180,7 +4676,7 @@ function changeBattlestat(stat, amount, absolute=false) {
         insertLog(colorGen("#ff0000", `Attempted to change battlestat ${stat} by invalid amount (${amount})`))
         return
     }
-    let multi = absolute === false ? calcTrainingModifier() : 1
+    let multi = absolute === false ? getTrainingModifier() : 1
     const oldRank = getRank()
     battleStats[stat] += amount * multi
     updateBattlestats(stat)
@@ -4555,20 +5051,31 @@ function getMaxCraftable(item) {
     return maxCraftable === Infinity ? 0 : maxCraftable
 }
 
-function beginSmelting(item, multi) {
+function beginSmelting(item, multi, location) {
     if (multi < 1) {return}
     if (item !== null) {
         if (getMaxCraftable(item) >= multi) {
+            if (!smeltStatus[location]) {
+                smeltStatus[location] = {
+                    "recipe": null,
+                    "goal": 0,
+                    "completed": 0,
+                    "quantity": 1,
+                    "contents": {},
+                    "fuel": 0,
+                    "timestamp": 0
+                }
+            }
             for (const [craftingItem, amount] of Object.entries(itemData[item]['crafting']['materials'])) {
                 changeInventory(craftingItem, -amount * multi)
-                smeltStatus['contents'][craftingItem] = (smeltStatus['contents'][craftingItem] ?? 0) + amount * multi
+                smeltStatus[location]['contents'][craftingItem] = (smeltStatus[location]['contents'][craftingItem] ?? 0) + amount * multi
             }
 
-            smeltStatus['completed'] = 0
-            smeltStatus['goal'] = itemData[item]['crafting']['complexity']
-            smeltStatus['recipe'] = item
-            smeltStatus['quantity'] = multi
-            smeltStatus['timestamp'] = time
+            smeltStatus[location]['completed'] = 0
+            smeltStatus[location]['goal'] = itemData[item]['crafting']['complexity']
+            smeltStatus[location]['recipe'] = item
+            smeltStatus[location]['quantity'] = multi
+            smeltStatus[location]['timestamp'] = time
 
             playTransition()
             sceneManager(currentScene)
@@ -4578,47 +5085,50 @@ function beginSmelting(item, multi) {
     }
 }
 
-function updateFurnace() {
-    const elapsed = Math.max(time - smeltStatus['timestamp'], 0)
-    if (!smeltStatus['recipe']) {
-        smeltStatus['fuel'] = Math.max(smeltStatus['fuel'] - elapsed, 0)
-        smeltStatus['timestamp'] = time
+function updateFurnace(location) {
+    if (!smeltStatus[location]) {
+        return
+    }
+    const elapsed = Math.max(time - smeltStatus[location]['timestamp'], 0)
+    if (!smeltStatus[location]['recipe']) {
+        smeltStatus[location]['fuel'] = Math.max(smeltStatus[location]['fuel'] - elapsed, 0)
+        smeltStatus[location]['timestamp'] = time
         return
     }
 
-    smeltStatus['completed'] += Math.min(elapsed, smeltStatus['fuel'])
-    smeltStatus['fuel'] = Math.max(smeltStatus['fuel'] - elapsed, 0)
+    smeltStatus[location]['completed'] += Math.min(elapsed, smeltStatus[location]['fuel'])
+    smeltStatus[location]['fuel'] = Math.max(smeltStatus[location]['fuel'] - elapsed, 0)
 
-    const recipe = itemData[smeltStatus['recipe']]
+    const recipe = itemData[smeltStatus[location]['recipe']]
     const craftTime = recipe['crafting']['complexity']
     const materials = recipe['crafting']['materials']
 
-    const completedItems = Math.min(Math.floor(smeltStatus['completed'] / craftTime), smeltStatus['quantity'])
+    const completedItems = Math.min(Math.floor(smeltStatus[location]['completed'] / craftTime), smeltStatus[location]['quantity'])
 
     if (completedItems > 0) {
         for (const material in materials) {
             const required = materials[material] * completedItems
-            smeltStatus['contents'][material] = (smeltStatus['contents'][material] || 0) - required
+            smeltStatus[location]['contents'][material] = (smeltStatus[location]['contents'][material] || 0) - required
 
-            if (smeltStatus['contents'][material] <= 0) {
-                delete smeltStatus['contents'][material]
+            if (smeltStatus[location]['contents'][material] <= 0) {
+                delete smeltStatus[location]['contents'][material]
             }
         }
 
-        smeltStatus['contents'][smeltStatus['recipe']] = (smeltStatus['contents'][smeltStatus['recipe']] || 0) + completedItems
+        smeltStatus[location]['contents'][smeltStatus[location]['recipe']] = (smeltStatus[location]['contents'][smeltStatus[location]['recipe']] || 0) + completedItems
 
-        smeltStatus['quantity'] -= completedItems
-        smeltStatus['completed'] -= craftTime * completedItems
+        smeltStatus[location]['quantity'] -= completedItems
+        smeltStatus[location]['completed'] -= craftTime * completedItems
     }
 
-    if (smeltStatus['quantity'] <= 0) {
-        smeltStatus['recipe'] = null
-        smeltStatus['quantity'] = 0
-        smeltStatus['completed'] = 0
-        smeltStatus['goal'] = 0
+    if (smeltStatus[location]['quantity'] <= 0) {
+        smeltStatus[location]['recipe'] = null
+        smeltStatus[location]['quantity'] = 0
+        smeltStatus[location]['completed'] = 0
+        smeltStatus[location]['goal'] = 0
     }
 
-    smeltStatus['timestamp'] = time
+    smeltStatus[location]['timestamp'] = time
 }
 
 function generateSmeltingMenu() {
@@ -4633,7 +5143,7 @@ function generateSmeltingMenu() {
             itemParent.className = "smelting-item-parent"
             itemParent.id = `smelting-item-${item}`
             itemParent.addEventListener("click", function() {
-                beginSmelting(item, amount)
+                beginSmelting(item, amount, currentScene)
             })
             itemParent.setAttribute("data-tooltip-title", itemData[item]['name'])
             itemParent.setAttribute("data-tooltip-text", itemData[item]['desc'])
@@ -5093,12 +5603,12 @@ const sceneTicks = new Map([
         generateEnemy("woodDummy")
     }],
     ["forestBlacksmithTownFurnace", function() {
-        updateFurnace()
+        updateFurnace(currentScene)
         if (document.getElementById("fuel-timer")) {
-            document.getElementById("fuel-timer").textContent = formatNumberTime(smeltStatus['fuel'] * 60) || "0s"
+            document.getElementById("fuel-timer").textContent = formatNumberTime(smeltStatus['forestBlacksmithTownFurnace']?.['fuel'] * 60) || "0s"
         }
         if (document.getElementById("furnace-contents")) {
-            document.getElementById("furnace-contents").textContent = `Contents: ${Object.entries(smeltStatus['contents']).map(([item, amount]) => `\n- x${amount} ${itemData[item]['name']}`).join("")}`
+            document.getElementById("furnace-contents").textContent = `Contents: ${Object.entries(smeltStatus['forestBlacksmithTownFurnace']['contents']).map(([item, amount]) => `\n- x${amount} ${itemData[item]['name']}`).join("")}`
         }
     }],
     ["forestLayer3Clear", function() {
@@ -5200,7 +5710,16 @@ const sceneTicks = new Map([
         if (document.getElementById("farm-time-remaining")) {
             document.getElementById("farm-time-remaining").textContent = formatNumberTime((checks['searidgeFarmPay'] ?? 60) * 60)
         }
-    }]
+    }],
+    ["searidgeFurnace", function() {
+        updateFurnace(currentScene)
+        if (document.getElementById("fuel-timer")) {
+            document.getElementById("fuel-timer").textContent = formatNumberTime(smeltStatus[currentScene]?.['fuel'] * 60) || "0s"
+        }
+        if (document.getElementById("furnace-contents")) {
+            document.getElementById("furnace-contents").textContent = `Contents: ${Object.entries(smeltStatus[currentScene]['contents']).map(([item, amount]) => `\n- x${amount} ${itemData[item]['name']}`).join("")}`
+        }
+    }],
 ])
 
 const regionTicks = new Map([
@@ -5231,7 +5750,7 @@ const effectFunctions = new Map([
     }],
     ["poison", function(time) {
         effects['poison']['properties']['dmg'] *= effects['poison']['properties']['change']
-        insertLog(`You -> ${colorGen("#ff3333", formatNumber(effects['poison']['properties']['dmg'], "round"))} ${colorGen(effectData['poison']['color'], "(Poison)")}`, null, "combat")
+        insertLog(`You <- ${colorGen("#ff3333", formatNumber(effects['poison']['properties']['dmg'], "round"))} ${colorGen(effectData['poison']['color'], "(Poison)")}`, null, "combat")
         changeHealth(-effects['poison']['properties']['dmg'])
         if (effects['poison'] && effects['poison']['properties']['dmg'] < 0.5) {
             changeEffect("poision", null)
@@ -5240,6 +5759,20 @@ const effectFunctions = new Map([
     ["foodPoisoning", function() {
         changeHealth(-Math.max(2, calcMaxHp() / 100 * (1 - getSkillLevel("ironStomach") * 0.03)))
         changeSkill("ironStomach", 1)
+    }]
+])
+
+const enemyEffectFunctions = new Map([
+    ["bleed", function() {
+        const existing = combatStatus['enemyEffects']?.['bleed']?.['properties']
+        if (existing) {
+            existing['dmg'] *= existing['change']
+            insertLog(`${enemyData[combatStatus['enemy']]['name']} <- ${colorGen("#ff3333", formatNumber(existing['dmg'], "round"))} ${colorGen(effectData['bleed']['color'], "(Bleed)")}`, null, "combat")
+            combatStatus['enemyHealth'] -= existing['dmg']
+            if (existing['dmg'] < 0.5) {
+                changeEnemyEffect("bleed", null)
+            }
+        }
     }]
 ])
 
@@ -5264,7 +5797,7 @@ function processPlayerTurn() {
     changeEnergy(-0.05)
     const effectiveStats = {}
     for (const [stat, value] of Object.entries(battleStats)) {
-        effectiveStats[stat] = value * calcStatModifier(stat)
+        effectiveStats[stat] = value * getStatModifier(stat)
     }
     const enemyEffectiveStats = {}
     for (const [stat, value] of Object.entries(combatStatus['enemyStats'])) {
@@ -5331,6 +5864,10 @@ function processPlayerTurn() {
     } else {
         changeTitleXp("fighter", 1)
     }
+    for (const effect in combatStatus['enemyEffects']) {
+        const handler = enemyEffectFunctions.get(effect)
+        if (handler) {handler()}
+    }
     updateBar("enemyHealth", combatStatus['enemyHealth'] - oldEnemyHealth)
 
     if (combatStatus['enemyHealth'] <= 0 && combatStatus['enemy']) {
@@ -5351,7 +5888,7 @@ function processPlayerTurn() {
 function processEnemyTurn() {
     const effectiveStats = {}
     for (const [stat, value] of Object.entries(battleStats)) {
-        effectiveStats[stat] = value * calcStatModifier(stat)
+        effectiveStats[stat] = value * getStatModifier(stat)
     }
     const enemyEffectiveStats = {}
     for (const [stat, value] of Object.entries(combatStatus['enemyStats'])) {
@@ -5513,7 +6050,7 @@ function tick() {
 
         const effectiveStats = {}
         for (const [stat, value] of Object.entries(battleStats)) {
-            effectiveStats[stat] = value * calcStatModifier(stat)
+            effectiveStats[stat] = value * getStatModifier(stat)
         }
         const enemyEffectiveStats = {}
         for (const [stat, value] of Object.entries(combatStatus['enemyStats'])) {
@@ -5670,8 +6207,8 @@ function updateTooltip() {
             }
         } else if (tooltipSpecial === "stat") {
             const stat = activeTarget.id.replace("stat-", "")
-            const statModBreakdown = getStatModifierBreakdown(stat)
-            const trainingModBreakdown = getTrainingModifierBreakdown(stat)
+            const statModBreakdown = getStatModifier(stat, "breakdown")
+            const trainingModBreakdown = getTrainingModifier(stat, "breakdown")
             if (statModBreakdown) {
                 tooltipText += `<hr><b>Stat Modifiers</b>\n${statModBreakdown}`
             }
@@ -6042,16 +6579,16 @@ document.getElementById("inventory-table").addEventListener("click", function(e)
         }
     }
 
-    if (currentScene === "forestBlacksmithTownFurnace") {
+    if (currentScene === "forestBlacksmithTownFurnace" || currentScene === "searidgeFurnace") {
         if (item === "coal" || item === "wood") {
             const useCount = itemId !== undefined ? 1 : Math.min(inventory[item], moveMulti)
             changeInventory(item, -useCount)
-            smeltStatus['fuel'] += (item === "coal" ? 120 : 30) * useCount
+            smeltStatus[currentScene]['fuel'] += (item === "coal" ? 120 : 30) * useCount
             if (document.getElementById("fuel-timer")) {
-                document.getElementById("fuel-timer").textContent = formatNumberTime(smeltStatus['fuel'] * 60) || "0s"
+                document.getElementById("fuel-timer").textContent = formatNumberTime(smeltStatus[currentScene]['fuel'] * 60) || "0s"
             }
 
-            if (smeltStatus['fuel'] >= 10080) {
+            if (smeltStatus[currentScene]['fuel'] >= 10080) {
                 giveAchievement("eternalFlame")
             }
             return
@@ -6259,6 +6796,20 @@ const mineData = {
             }
         },
         // "cycles": 100
+    },
+    "forestMountainCave": {
+        "difficulty": [30, 40],
+        "requirement": 1.5,
+        "drop": function() {
+            rng = Math.random()
+            if (rng < 0.6) {
+                changeInventory("stone", randomRange(1, 2, 0))
+            } else if (rng < 0.8) {
+                changeInventory("coal", randomRange(1, 2, 0))
+            } else {
+                changeInventory("ironOre", randomRange(1, 2, 0))
+            }
+        }
     }
 }
 
@@ -6305,7 +6856,11 @@ const actionData = {
         "name": "Mine",
         "enable": function() {
             startProcess("mining", randomRange(20, 30, 0))
-            changePrependText(`You are mining${processingGen()}\n\n`)
+            if (itemData[equipment['tool'][0]]['equipment']['efficiency'] < mineData[currentScene]['requirement'] ?? 0) {
+                changePrependText("Your pickaxe is not powerful enough to mine here.\n\n")
+            } else {
+                changePrependText(`You are mining${processingGen()}\n\n`)
+            }
         },
         "disable": function() {
             if (processStatus['type'] === "mining") {
@@ -6315,6 +6870,10 @@ const actionData = {
         },
         "tick": function() {
             if (equipment['tool'] !== null && itemData[equipment['tool'][0]]['subclass'] === "pickaxe") {
+                if (itemData[equipment['tool'][0]]['equipment']['efficiency'] < mineData[currentScene]['requirement'] ?? 0) {
+                    changePrependText("Your pickaxe is not powerful enough to mine here.\n\n")
+                    return
+                }
                 changeEnergy(-0.2)
                 processStatus['completed'] += getMiningSpeed()
                 changeEquipmentDurability("tool", -1)
@@ -6383,7 +6942,7 @@ function generateActions() {
                 }
             }
         }
-    } if (region === "underground" && Object.keys(mineData).includes(currentScene)) {
+    } if (mineData[currentScene]) {
         if (equipment['tool'] !== null && itemData[equipment['tool'][0]]['subclass'] === "pickaxe") {
             actions.push("mine")
         } else {
@@ -6486,6 +7045,19 @@ function generateActions() {
     }
 }
 
+const searidgeProjects = {
+    "furnace": {
+        "name": "Furnace",
+        "desc": "A furnace will be constructed at the fishing area of the town (north)",
+        "requirements": {
+            "money": 300,
+            "stone": 20,
+            "tin": 10,
+            "iron": 5
+        }
+    }
+}
+
 const sceneProperties = {
     "sleep": ["sleep"],
     "housingArea": ["outdoors"],
@@ -6555,6 +7127,9 @@ const sceneProperties = {
     "jervisBoatBoardSearidge": ["outdoors"],
     "searidgeNorth": ["outdoors"],
     "searidgeCenter": ["outdoors"],
+    "searidgeMayorOutsideChat": ["outdoors"],
+    "searidgeMayorOutsideQuest": ["outdoors"],
+    "searidgeMayorOutsideQuestComplete": ["outdoors"],
     "searidgeInnRoomSleep": ["sleep"],
     "searidgeFarmlands": ["outdoors"],
     "searidgeFarm": ["outdoors"],
@@ -7328,7 +7903,11 @@ class scenes {
     }
 
     static forestMountainMiddle() {
-        return `You are halfway to the top. There are some snowmen walking around.\n\n{![leave.png]Escape|forestMountainMiddle|0|fightEscape}\n\n{![arrow_up.png]Go up|forestMountainTop|500(Peak)|endFight}\n{![arrow_down.png]Go down|forestMountainBase|500(Base)|endFight}`
+        return `You are halfway to the top. There are some snowmen walking around.\n\n{![leave.png]Escape|forestMountainMiddle|0|fightEscape}\n\n{![alley.png]Cave|forestMountainCave|0|endFight}\n\n{![arrow_up.png]Go up|forestMountainTop|500(Peak)|endFight}\n{![arrow_down.png]Go down|forestMountainBase|500(Base)|endFight}`
+    }
+
+    static forestMountainCave() {
+        return `You are in a cave in the mountain of the forest.\n\n{![leave.png]Leave|forestMountainMiddle}`
     }
 
     static forestMountainTop() {
@@ -7437,12 +8016,12 @@ class scenes {
     }
 
     static forestBlacksmithTownFurnace() {
-        updateFurnace()
-        let r = `You are at the public furnance of the blacksmith town. You can smelt ores here but you'll need to provide your own fuel.\nThere is ${colorGen("#ccccff", formatNumberTime(smeltStatus['fuel'] * 60) || "0s", "fuel-timer")} of fuel left. Select coal or wood from your inventory to add fuel.`
-        if (Object.keys(smeltStatus['contents']).length !== 0) {
-            r += `\n\n{Collect Items|forestBlacksmithTownFurnace|0|furnaceCollect}\n<span id=furnace-contents>Contents: ${Object.entries(smeltStatus['contents']).map(([item, amount]) => `\n- x${amount} ${itemData[item]['name']}`).join("")}</span>`
+        updateFurnace("forestBlacksmithTownFurnace")
+        let r = `You are at the public furnance of the blacksmith town. You can smelt ores here but you'll need to provide your own fuel.\nThere is ${colorGen("#ccccff", formatNumberTime(smeltStatus['forestBlacksmithTownFurnace']?.['fuel'] * 60) || "0s", "fuel-timer")} of fuel left. Select coal or wood from your inventory to add fuel.`
+        if (smeltStatus['forestBlacksmithTownFurnace'] && Object.keys(smeltStatus['forestBlacksmithTownFurnace']['contents']).length !== 0) {
+            r += `\n\n{Collect Items|forestBlacksmithTownFurnace|0|furnaceCollect(forestBlacksmithTownFurnace)}\n<span id=furnace-contents>Contents: ${Object.entries(smeltStatus['forestBlacksmithTownFurnace']['contents']).map(([item, amount]) => `\n- x${amount} ${itemData[item]['name']}`).join("")}</span>`
         }
-        r += `\n\n{![leave.png]Leave|forestBlacksmithTownCenter|0|leaveFurnace}`
+        r += `\n\n{![leave.png]Leave|forestBlacksmithTownCenter|0|leaveFurnace(forestBlacksmithTownFurnace)}`
         return r
     }
 
@@ -7607,7 +8186,17 @@ class scenes {
     }
 
     static searidgeNorth() {
-        return `You are at the north of Searidge, the vicinities mostly contain fishers and fishing shops.\n\n{![fishing_rod.png]Fishing Shop|searidgeFishingShop}\n\n{![town_center.png]Searidge Center|searidgeCenter|250}\n{![fish.png]Dock|searidgeDock}`
+        return `You are at the north of Searidge, the vicinities mostly contain fishers and fishing shops.\n\n{![fishing_rod.png]Fishing Shop|searidgeFishingShop}${checks['searidgeProjects']?.['furnace'] ? `\n{![fire.png]Furnace|searidgeFurnace}` : ""}\n\n{![town_center.png]Searidge Center|searidgeCenter|250}\n{![fish.png]Dock|searidgeDock}`
+    }
+
+    static searidgeFurnace() {
+        updateFurnace("searidgeFurnace")
+        let r = `You are at the public furnance of Searidge. You can smelt ores here but you'll need to provide your own fuel.\nThere is ${colorGen("#ccccff", formatNumberTime(smeltStatus['searidgeFurnace']?.['fuel'] * 60) || "0s", "fuel-timer")} of fuel left. Select coal or wood from your inventory to add fuel.`
+        if (smeltStatus['searidgeFurnace'] && Object.keys(smeltStatus['searidgeFurnace']['contents']).length !== 0) {
+            r += `\n\n{Collect Items|searidgeFurnace|0|furnaceCollect(searidgeFurnace)}\n<span id=furnace-contents>Contents: ${Object.entries(smeltStatus['searidgeFurnace']['contents']).map(([item, amount]) => `\n- x${amount} ${itemData[item]['name']}`).join("")}</span>`
+        }
+        r += `\n\n{![leave.png]Leave|searidgeNorth|0|leaveFurnace(searidgeFurnace)}`
+        return r
     }
 
     static searidgeFishingShop() {
@@ -7615,7 +8204,44 @@ class scenes {
     }
 
     static searidgeCenter() {
-        return `You are at the center of Searidge. Despite being the center of the town, there aren't as many people walking around unlike your hometown.\n\n{![hospital.png]Hospital|searidgeHospital}\n\n{![arrow_down.png]Searidge South|searidgeSouth|250}\n{![barn.png]Searidge Farmlands|searidgeFarmlands|250}\n{![arrow_up.png]Searidge North|searidgeNorth|250}`
+        return `You are at the center of Searidge. Despite being the center of the town, there aren't as many people walking around unlike your hometown.${checks['searidgeTownHallConstruction'] !== undefined ? checks['searidgeTownHallConstruction'] > time ? " Builders are working on finishing the town hall.\n" : "\n\n{![town_center.png]Town Hall|searidgeTownHall}" : "\n\n{![chat.png]Searidge Mayor|searidgeMayorOutsideChat}"}\n{![hospital.png]Hospital|searidgeHospital}\n\n{![arrow_down.png]Searidge South|searidgeSouth|250}\n{![barn.png]Searidge Farmlands|searidgeFarmlands|250}\n{![arrow_up.png]Searidge North|searidgeNorth|250}`
+    }
+
+    static searidgeTownHall() {
+        if (!checks['searidgeTownHallIntro']) {
+            checks['searidgeTownHallIntro'] = true
+            return `"Welcome to our newly established town hall. Once again, thank you very much for your help with fetching resources for us. We have a few more projects planned in the future. You can check the notice board if you're interested."\n\n{Next|searidgeTownHall}`
+        } else {
+            return `You are in the town hall of Searidge, the mayor appears to be busy.\n\n{![poster.png]Plans|searidgeTownHallPlans}\n\n{![leave.png]Leave|searidgeCenter}`
+        }
+    }
+
+    static searidgeTownHallPlans() {
+        let r = `You are looking at the planning board for the town. Various projects are listed here.\n\n`
+        r += Object.entries(searidgeProjects).map(([id, data]) => `{${data['name']}|noChange|0|searidgeProjectView(${id})}${checks['searidgeProjects']?.[id] ? " - Completed" : ""}`).join("\n")
+        r += `\n\n{![leave.png]Leave|searidgeTownHall}`
+        return r
+    }
+
+    static searidgeMayorOutsideChat() {
+        return `"Welcome to the town of Searidge. I'm the mayor of this town and oversee most activites that occur here${!quests['searidgeTownHallResources'] && !completedQuests.includes("searidgeTownHallResources") ? `, like the town hall in the middle of construction in front of us.\n\nWe will be discussing town expansion plans in this building in the near future.\n\nUnfortunately, our project is slightly delayed as our usual supplier of resources appears to be sick. You seem like the kind of person who can fetch these materials for us. Could you provide us with 50 pieces of wood and 10 pieces of copper?"\n\n{![tick.png]Yes|searidgeMayorOutsideQuest}\n{![cross.png]No|searidgeCenter}` : `."\n\n{![poster.png]Complete Quest|searidgeMayorOutsideQuestComplete}\n\n{![leave.png]Leave|searidgeCenter}`}`
+    }
+
+    static searidgeMayorOutsideQuest() {
+        giveQuest("searidgeTownHallResources")
+        return `"Excellent, you can start right away. Come back here when you're done."\n\n{![leave.png]Leave|searidgeCenter}`
+    }
+
+    static searidgeMayorOutsideQuestComplete() {
+        if (!metQuests['searidgeTownHallResources']) {
+            return `"These aren't enough resources."\n\n{![leave.png]Leave|searidgeMayorOutsideChat}`
+        } else {
+            giveQuest("searidgeTownHallResources", true)
+            changeInventory("wood", -50)
+            changeInventory("copper", -10)
+            checks['searidgeTownHallConstruction'] = time + 1440
+            return `"Yep, looks good. We should be done in around a day, our guys work pretty fast. Thanks for the help. Unfortunately there is nothing I can give you right now but we will remember your help."\n\n{![leave.png]Leave|searidgeCenter}`
+        }
     }
 
     static searidgeHospital() {
@@ -7645,7 +8271,6 @@ class scenes {
     static searidgeInnRoom() {
         return `You are inside your room in the Searidge Inn. You can sleep here.\n\n{![bed.png]Sleep|searidgeInnRoomSleep}\n{![storage.png]Storage|searidgeInnStorage}\n\n{![leave.png]Leave|searidgeInn}`
     }
-
     
     static searidgeInnRoomSleep() {
         stats['timeAwake'] = 0
@@ -7845,8 +8470,10 @@ class sceneFunctions {
     }
 
     static endHunt() {
-        checks['huntersGuildMission']['stats']['health'] = combatStatus['enemyHealth']
-        endFight()
+        if (combatStatus['enemy']) {
+            checks['huntersGuildMission']['stats']['health'] = combatStatus['enemyHealth']
+            endFight()
+        }
     }
 
     static walkBack() {
@@ -7877,21 +8504,23 @@ class sceneFunctions {
         removeInventoryPrices()
     }
 
-    static furnaceCollect() {
-        smeltStatus['recipe'] = null
-        smeltStatus['quantity'] = 0
-        smeltStatus['completed'] = 0
-        smeltStatus['goal'] = 0
-        for (const [item, amount] of Object.entries(smeltStatus['contents'])) {
+    static furnaceCollect(location) {
+        smeltStatus[location]['recipe'] = null
+        smeltStatus[location]['quantity'] = 0
+        smeltStatus[location]['completed'] = 0
+        smeltStatus[location]['goal'] = 0
+        for (const [item, amount] of Object.entries(smeltStatus[location]['contents'])) {
             if (changeInventory(item, amount) || amount === 0) {
-                delete smeltStatus['contents'][item]
+                delete smeltStatus[location]['contents'][item]
             }
         }
     }
 
-    static leaveFurnace() {
+    static leaveFurnace(location) {
         removeInventoryPrices()
-        smeltStatus['timestamp'] = time
+        if (smeltStatus[location]) {
+            smeltStatus[location]['timestamp'] = time
+        }
     }
 
     static chooseBait(option) {
@@ -7968,6 +8597,45 @@ class sceneFunctions {
             }
         }
     }
+
+    static searidgeProjectView(project) {
+        if (searidgeProjects[project]) {
+            const projectData = searidgeProjects[project]
+            processText(`Project Name: ${projectData['name']}\n\n${projectData['desc']}\n\nRequirements:\n${Object.entries(projectData['requirements']).map(([item, amount]) => item !== "money" ? `x${amount} ${itemData[item]['name']}` : `$${amount}`).join("\n")}\n\n${!checks['searidgeProjects']?.[project] ? `{![tick.png]Complete|searidgeTownHallPlans|0|searidgeTownHallCompleteProject(${project})}` : colorGen("#ffdd00", "Already Complete")}\n{![leave.png]Leave|searidgeTownHallPlans}`)
+        }
+    }
+
+    static searidgeTownHallCompleteProject(project) {
+        if (searidgeProjects[project]) {
+            for (const [requirement, amount] of Object.entries(searidgeProjects[project]['requirements'])) {
+                if (requirement === "money") {
+                    if (amount > money) {
+                        insertLog(colorGen("#aaaaaa", "Missing resources"))
+                        return
+                    }
+                } else {
+                    if (amount > (inventory[requirement] ?? 0)) {
+                        insertLog(colorGen("#aaaaaa", "Missing resources"))
+                        return
+                    }
+                }
+            }
+
+            for (const [requirement, amount] of Object.entries(searidgeProjects[project]['requirements'])) {
+                if (requirement === "money") {
+                    changeMoney(-amount)
+                } else {
+                    changeInventory(requirement, -amount)
+                }
+            }
+
+            if (!checks['searidgeProjects']) {
+                checks['searidgeProjects'] = {}
+            }
+            checks['searidgeProjects'][project] = true
+            prependText = `The plan for "${searidgeProjects[project]['name']}" has begun. It will be completed shortly.\n\n`
+        }
+    }
 }
 
 class sceneEndFunctions {
@@ -7997,7 +8665,7 @@ class sceneEndFunctions {
     }
 
     static forestBlacksmithTownFurnace() {
-        if (Object.keys(smeltStatus['contents']).length === 0) {
+        if (!smeltStatus[currentScene] || Object.keys(smeltStatus[currentScene]['contents']).length === 0) {
             generateSmeltingMenu()
         }
         updateInventoryPriceText("furnace")
@@ -8010,6 +8678,13 @@ class sceneEndFunctions {
     static searidgeInnStorage() {
         generateStorageMenu(null, {}, "searidgeInn")
         toggleStorageAccess("searidgeInn")
+    }
+
+    static searidgeFurnace() {
+        if (!smeltStatus[currentScene] || Object.keys(smeltStatus[currentScene]['contents']).length === 0) {
+            generateSmeltingMenu()
+        }
+        updateInventoryPriceText("furnace")
     }
 }
 
@@ -8317,6 +8992,12 @@ const settingsData = {
         "tooltip": "Allows for configuration of the date format. Placeholders are specified using ${name}.\n\nAvailable placeholders: dayName, shortDayName, timeName, year, month, day, hours, minutes.\n\ne.g. ${hours}:${minutes} -> 12:34",
         "default": "${dayName} ${timeName} ${year}-${month}-${day} ${hours}:${minutes}"
     },
+    "statBreakdownRunningTotal": {
+        "type": "toggle",
+        "text": "Stat Breakdown Running Total",
+        "tooltip": "Displays a running total next to each modifier when viewing a stat breakdown",
+        "default": false
+    },
     // Theme stuff
     "theme_base": {
         "type": "dropdown",
@@ -8533,7 +9214,8 @@ const settingsCategories = {
             "dateFormat",
             "",
             "mobileLayout",
-            "filterCombatLogs"
+            "filterCombatLogs",
+            "statBreakdownRunningTotal"
         ]
     },
     "accessibility": {
@@ -9203,7 +9885,8 @@ function makeSave() { // Optimisation at all costs
     // Crafting
     if (base['craftStatus']['recipe'] === null && base['craftStatus']['selected'] === null) {base['craftStatus'] = undefined}
     if (base['craftingSelection'] === false) {base['craftingSelection'] = undefined}
-    if (base['smeltStatus']['recipe'] === null && Object.keys(base['smeltStatus']['contents']).length === 0 && base['smeltStatus']['fuel'] === 0) {base['smeltStatus'] = undefined}
+    // if (base['smeltStatus']['recipe'] === null && Object.keys(base['smeltStatus']['contents']).length === 0 && base['smeltStatus']['fuel'] === 0) {base['smeltStatus'] = undefined}
+    removeEmpty("smeltStatus", base)
 
     // Exploration
     if (base['exploreStatus']['area'] === null) {base['exploreStatus'] = undefined}
@@ -9415,6 +10098,13 @@ function loadSave(dict) {
                 "home": {
                     "stackable": dict['storage'] ?? {},
                     "unstackable": dict['storageNonStackable'] ?? {}
+                }
+            }
+        }
+        if (versionCompare(dict['version'], "0.33")) {
+            if (dict['smeltStatus']) {
+                dict['smeltStatus'] = {
+                    "forestBlacksmithTownFurnace": dict['smeltStatus']
                 }
             }
         }
