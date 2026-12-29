@@ -1,4 +1,4 @@
-const VERSION = "0.33"
+const VERSION = "0.33.1"
 
 const gameTitleElement = document.getElementById("game-title")
 gameTitleElement.textContent = `Arkivia v${VERSION}`
@@ -1568,7 +1568,7 @@ const itemData = {
     },
     "angelfish": {
         "name": "Angelfish",
-        "desc": "Medium sized fish with log fins. Increases energy by 15",
+        "desc": "Medium sized fish with long fins. Increases energy by 15",
         "class": "consumable",
         "weight": 80,
         "execute": function() {
@@ -8146,6 +8146,11 @@ class scenes {
 
     static jervisBoatDisembark() {
         let r = `Jervis${["jervisBoatRoom", "jervisBoatSleep", "jervisBoatTrainingDummy"].includes(currentScene) ? " runs in to your room and" : " "} exclaims: "We're here!"${["jervisBoatRoom", "jervisBoatSleep", "jervisBoatTrainingDummy"].includes(currentScene) && checks['jervisBoatData']['dummyHealth'] === 0 ? `\n\n"Oh you actually broke the dummy? Never seen anyone do that before. No matter, I'll get another one."` : ""}\n\nYou bid farewell to Jervis and walk on the dock.\n\n{![leave.png]Leave|${checks['jervisBoatData']['destination']}}`
+        if (checks['jervisBoatData']['destination'] === "searidgeDock") {
+            region = "searidge"
+        } else {
+            region = "beach"
+        }
         delete checks['jervisBoatData']
         return r
     }
@@ -9638,7 +9643,6 @@ document.getElementById("settings-button").addEventListener("click", function() 
                                 }
                                 if (values['execute']) {values['execute'](select.value)}
                                 saveToLocal(settings, "arkivia-settings")
-                                console.log(select.value)
                             })
 
                             select.value = getSettingValue(option)
